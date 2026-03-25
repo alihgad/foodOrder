@@ -9,6 +9,7 @@ services:
       PORT: "8001"
       CLIENT_URL: ${CLIENT_URL:-http://localhost:8000}
       SEED_DB: ${SEED_DB:-false}
+      PRISMA_DB_PUSH_ACCEPT_DATA_LOSS: ${PRISMA_DB_PUSH_ACCEPT_DATA_LOSS:-true}
       SMTP_HOST: ${SMTP_HOST:-smtp.gmail.com}
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_USER: ${SMTP_USER:-}

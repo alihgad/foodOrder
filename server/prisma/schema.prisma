@@ -94,8 +94,8 @@ model MenuGroup {
 
 model MenuItem {
   id          String    @id @default(uuid())
-  groupId     String
-  group       MenuGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  groupId     String?
+  group       MenuGroup? @relation(fields: [groupId], references: [id], onDelete: Cascade)
   name        String
   description String?
   price       Float?
