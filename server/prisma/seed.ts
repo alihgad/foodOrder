@@ -10,14 +10,14 @@ async function main() {
 
   // Create admin user
   const admin = await prisma.user.upsert({
-    where: { email: "ali@foodorder.com" },
+    where: { email: "alihgad2@gmail.com" },
     update: {},
     create: {
-      email: "ali@foodorder.com",
+      email: "alihgad2@gmail.com",
       password,
-      name: "Ali (Admin)",
+      name: "Ali hassan",
       role: "ADMIN",
-      company: "FoodOrder",
+      company: "Al-yaqeen",
       gender: "male",
       isVerified: true,
     },
