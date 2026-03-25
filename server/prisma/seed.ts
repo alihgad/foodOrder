@@ -17,6 +17,7 @@ async function main() {
       role: "ADMIN",
       company: "FoodOrder",
       gender: "male",
+      isVerified: true,
     },
   });
 
@@ -31,6 +32,7 @@ async function main() {
       age: 28,
       gender: "female",
       company: "FoodOrder",
+      isVerified: true,
     },
   });
 
@@ -44,6 +46,7 @@ async function main() {
       age: 32,
       gender: "male",
       company: "FoodOrder",
+      isVerified: true,
     },
   });
 
@@ -57,6 +60,7 @@ async function main() {
       age: 26,
       gender: "female",
       company: "FoodOrder",
+      isVerified: true,
     },
   });
 

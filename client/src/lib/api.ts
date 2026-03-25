@@ -47,7 +47,7 @@ class ApiClient {
 
   // Auth
   register(formData: FormData) {
-    return this.request<{ user: any; token: string }>("/auth/register", {
+    return this.request<{ message: string }>("/auth/register", {
       method: "POST",
       body: formData,
     });
@@ -64,6 +64,34 @@ class ApiClient {
     return this.request<{ user: any }>("/auth/me");
   }
 
+  verifyEmail(token: string) {
+    return this.request<{ message: string }>("/auth/verify-email", {
+      method: "POST",
+      body: JSON.stringify({ token }),
+    });
+  }
+
+  resendVerification(email: string) {
+    return this.request<{ message: string }>("/auth/resend-verification", {
+      method: "POST",
+      body: JSON.stringify({ email }),
+    });
+  }
+
+  forgotPassword(email: string) {
+    return this.request<{ message: string }>("/auth/forgot-password", {
+      method: "POST",
+      body: JSON.stringify({ email }),
+    });
+  }
+
+  resetPassword(token: string, password: string) {
+    return this.request<{ message: string }>("/auth/reset-password", {
+      method: "POST",
+      body: JSON.stringify({ token, password }),
+    });
+  }
+
   // Users
   getUsers() {
     return this.request<{ users: any[] }>("/users");
@@ -74,6 +102,18 @@ class ApiClient {
       method: "PUT",
       body: formData,
     });
+  }
+
+  banUser(id: string) {
+    return this.request<{ user: any }>(`/users/${id}/ban`, { method: "PUT" });
+  }
+
+  unbanUser(id: string) {
+    return this.request<{ user: any }>(`/users/${id}/unban`, { method: "PUT" });
+  }
+
+  deleteUser(id: string) {
+    return this.request<{ success: boolean }>(`/users/${id}`, { method: "DELETE" });
   }
 
   // Sessions

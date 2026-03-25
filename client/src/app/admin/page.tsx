@@ -11,25 +11,27 @@ import {
   Plus,
   ArrowRight,
   Clock,
+  Ban,
+  ShieldCheck,
+  Trash2,
+  MoreVertical,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { useToast } from "@/context/ToastContext";
 import { api, getImageUrl } from "@/lib/api";
-import { formatDate, getInitials } from "@/lib/utils";
+import { formatDate, getInitials, cn } from "@/lib/utils";
 
 export default function AdminPage() {
   const { user, loading: authLoading, isAdmin } = useAuth();
+  const { toast } = useToast();
   const router = useRouter();
   const [users, setUsers] = useState<any[]>([]);
   const [sessions, setSessions] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [openMenu, setOpenMenu] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!authLoading && (!user || !isAdmin)) {
-      router.push("/dashboard");
-      return;
-    }
-    if (!user) return;
-
+  const fetchData = () => {
     Promise.all([api.getUsers(), api.getSessions()])
       .then(([u, s]) => {
         setUsers(u.users);
@@ -37,7 +39,50 @@ export default function AdminPage() {
       })
       .catch(() => {})
       .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    if (!authLoading && (!user || !isAdmin)) {
+      router.push("/dashboard");
+      return;
+    }
+    if (!user) return;
+    fetchData();
   }, [user, authLoading, isAdmin, router]);
+
+  const handleBan = async (userId: string) => {
+    try {
+      await api.banUser(userId);
+      toast("User banned");
+      setUsers((prev) => prev.map((u) => (u.id === userId ? { ...u, banned: true } : u)));
+    } catch (err: any) {
+      toast(err.message, "error");
+    }
+    setOpenMenu(null);
+  };
+
+  const handleUnban = async (userId: string) => {
+    try {
+      await api.unbanUser(userId);
+      toast("User unbanned");
+      setUsers((prev) => prev.map((u) => (u.id === userId ? { ...u, banned: false } : u)));
+    } catch (err: any) {
+      toast(err.message, "error");
+    }
+    setOpenMenu(null);
+  };
+
+  const handleDelete = async (userId: string) => {
+    try {
+      await api.deleteUser(userId);
+      toast("User deleted");
+      setUsers((prev) => prev.filter((u) => u.id !== userId));
+    } catch (err: any) {
+      toast(err.message, "error");
+    }
+    setConfirmDelete(null);
+    setOpenMenu(null);
+  };
 
   if (authLoading || loading) {
     return (
@@ -51,30 +96,10 @@ export default function AdminPage() {
   const totalOrders = sessions.reduce((sum, s) => sum + s._count.orders, 0);
 
   const stats = [
-    {
-      label: "Team Members",
-      value: users.length,
-      icon: Users,
-      color: "bg-blue-50 text-blue-600",
-    },
-    {
-      label: "Total Sessions",
-      value: sessions.length,
-      icon: UtensilsCrossed,
-      color: "bg-brand-50 text-brand-600",
-    },
-    {
-      label: "Active Sessions",
-      value: activeSessions.length,
-      icon: TrendingUp,
-      color: "bg-emerald-50 text-emerald-600",
-    },
-    {
-      label: "Total Orders",
-      value: totalOrders,
-      icon: ShoppingCart,
-      color: "bg-purple-50 text-purple-600",
-    },
+    { label: "Team Members", value: users.length, icon: Users, color: "bg-blue-50 text-blue-600" },
+    { label: "Total Sessions", value: sessions.length, icon: UtensilsCrossed, color: "bg-brand-50 text-brand-600" },
+    { label: "Active Sessions", value: activeSessions.length, icon: TrendingUp, color: "bg-emerald-50 text-emerald-600" },
+    { label: "Total Orders", value: totalOrders, icon: ShoppingCart, color: "bg-purple-50 text-purple-600" },
   ];
 
   return (
@@ -82,7 +107,7 @@ export default function AdminPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-stone-900">Admin Dashboard</h1>
-          <p className="mt-1 text-sm text-stone-500">Manage sessions, polls, and orders</p>
+          <p className="mt-1 text-sm text-stone-500">Manage sessions, users, and orders</p>
         </div>
         <Link href="/admin/sessions/new" className="btn-primary">
           <Plus className="h-4 w-4" />
@@ -93,10 +118,7 @@ export default function AdminPage() {
       {/* Stats */}
       <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {stats.map((stat) => (
-          <div
-            key={stat.label}
-            className="rounded-2xl border border-stone-200 bg-white p-6"
-          >
+          <div key={stat.label} className="rounded-2xl border border-stone-200 bg-white p-6">
             <div className={`inline-flex rounded-xl p-2.5 ${stat.color}`}>
               <stat.icon className="h-5 w-5" />
             </div>
@@ -143,23 +165,42 @@ export default function AdminPage() {
 
         {/* Team Members */}
         <div>
-          <h2 className="text-lg font-semibold text-stone-900 mb-4">Team Members</h2>
+          <h2 className="text-lg font-semibold text-stone-900 mb-4">
+            Team Members
+            <span className="ml-2 text-sm font-normal text-stone-400">({users.length})</span>
+          </h2>
           <div className="rounded-2xl border border-stone-200 bg-white divide-y divide-stone-100">
-            {users.slice(0, 8).map((u) => (
-              <div key={u.id} className="flex items-center gap-3 px-5 py-3">
+            {users.map((u) => (
+              <div
+                key={u.id}
+                className={cn(
+                  "flex items-center gap-3 px-5 py-3.5",
+                  u.banned && "opacity-60"
+                )}
+              >
                 {u.photo ? (
                   <img
                     src={getImageUrl(u.photo)!}
                     alt={u.name}
-                    className="h-9 w-9 rounded-lg object-cover"
+                    className={cn("h-9 w-9 rounded-lg object-cover", u.banned && "grayscale")}
                   />
                 ) : (
-                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-100 text-xs font-bold text-brand-700">
+                  <div className={cn(
+                    "flex h-9 w-9 items-center justify-center rounded-lg text-xs font-bold",
+                    u.banned ? "bg-stone-200 text-stone-500" : "bg-brand-100 text-brand-700"
+                  )}>
                     {getInitials(u.name)}
                   </div>
                 )}
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-stone-900 truncate">{u.name}</p>
+                  <div className="flex items-center gap-2">
+                    <p className="text-sm font-medium text-stone-900 truncate">{u.name}</p>
+                    {u.banned && (
+                      <span className="rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-semibold text-red-700">
+                        BANNED
+                      </span>
+                    )}
+                  </div>
                   <p className="text-xs text-stone-400 truncate">{u.email}</p>
                 </div>
                 {u.role === "ADMIN" && (
@@ -167,11 +208,83 @@ export default function AdminPage() {
                     ADMIN
                   </span>
                 )}
+
+                {/* Actions menu — not for self */}
+                {u.id !== user?.id && (
+                  <div className="relative">
+                    <button
+                      onClick={() => setOpenMenu(openMenu === u.id ? null : u.id)}
+                      className="rounded-lg p-1.5 text-stone-400 hover:bg-stone-100 hover:text-stone-600 transition-colors"
+                    >
+                      <MoreVertical className="h-4 w-4" />
+                    </button>
+
+                    {openMenu === u.id && (
+                      <div className="absolute right-0 top-full mt-1 w-44 rounded-xl border border-stone-200 bg-white shadow-xl z-10 animate-scale-in p-1">
+                        {u.banned ? (
+                          <button
+                            onClick={() => handleUnban(u.id)}
+                            className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-emerald-700 hover:bg-emerald-50 transition-colors"
+                          >
+                            <ShieldCheck className="h-4 w-4" />
+                            Unban User
+                          </button>
+                        ) : (
+                          <button
+                            onClick={() => handleBan(u.id)}
+                            className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-amber-700 hover:bg-amber-50 transition-colors"
+                          >
+                            <Ban className="h-4 w-4" />
+                            Ban User
+                          </button>
+                        )}
+                        <button
+                          onClick={() => { setConfirmDelete(u.id); setOpenMenu(null); }}
+                          className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                          Delete User
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             ))}
           </div>
         </div>
       </div>
+
+      {/* Delete Confirmation Modal */}
+      {confirmDelete && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 animate-fade-in">
+          <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl animate-scale-in">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-red-100 mx-auto">
+              <Trash2 className="h-6 w-6 text-red-600" />
+            </div>
+            <h3 className="mt-4 text-center text-lg font-semibold text-stone-900">
+              Delete User?
+            </h3>
+            <p className="mt-1 text-center text-sm text-stone-500">
+              This will permanently delete the user and all their orders, votes, and notifications. This cannot be undone.
+            </p>
+            <div className="mt-6 flex gap-3">
+              <button
+                onClick={() => setConfirmDelete(null)}
+                className="btn-secondary flex-1 text-sm"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => handleDelete(confirmDelete)}
+                className="btn-danger flex-1 text-sm"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

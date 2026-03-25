@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { UtensilsCrossed, Mail, Lock, User, Building, Camera, ArrowRight } from "lucide-react";
+import { UtensilsCrossed, Mail, Lock, User, Building, Camera, ArrowRight, CheckCircle } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/context/ToastContext";
 
@@ -19,6 +19,7 @@ export default function RegisterPage() {
   const [photo, setPhoto] = useState<File | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [success, setSuccess] = useState(false);
   const { register } = useAuth();
   const { toast } = useToast();
   const router = useRouter();
@@ -45,8 +46,7 @@ export default function RegisterPage() {
       if (photo) formData.append("photo", photo);
 
       await register(formData);
-      toast("Account created! Welcome aboard!");
-      router.push("/dashboard");
+      setSuccess(true);
     } catch (err: any) {
       toast(err.message || "Registration failed", "error");
     } finally {
@@ -56,6 +56,27 @@ export default function RegisterPage() {
 
   const update = (field: string, value: string) =>
     setForm((prev) => ({ ...prev, [field]: value }));
+
+  if (success) {
+    return (
+      <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center p-4">
+        <div className="w-full max-w-md animate-fade-in text-center">
+          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-100">
+            <CheckCircle className="h-7 w-7 text-emerald-600" />
+          </div>
+          <h1 className="text-2xl font-bold text-stone-900">Check your email</h1>
+          <p className="mt-2 text-sm text-stone-500">
+            We sent a verification link to <strong className="text-stone-700">{form.email}</strong>.
+            Click the link to activate your account.
+          </p>
+          <Link href="/login" className="btn-primary mt-6 inline-flex">
+            Go to Login
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center p-4 py-12">

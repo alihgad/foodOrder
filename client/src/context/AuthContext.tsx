@@ -57,9 +57,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const register = async (formData: FormData) => {
-    const { user, token } = await api.register(formData);
-    localStorage.setItem("token", token);
-    setUser(user);
+    await api.register(formData);
   };
 
   const logout = () => {

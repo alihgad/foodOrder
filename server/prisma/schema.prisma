@@ -23,6 +23,11 @@ enum PollStatus {
   CLOSED
 }
 
+enum TokenType {
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+}
+
 model User {
   id        String   @id @default(uuid())
   email     String   @unique
@@ -33,13 +38,26 @@ model User {
   company   String?
   photo     String?
   role      Role     @default(USER)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  banned     Boolean  @default(false)
+  isVerified Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 
   sessions      FoodSession[]
   votes         PollVote[]
   orders        Order[]
   notifications Notification[]
+  tokens        Token[]
+}
+
+model Token {
+  id        String    @id @default(uuid())
+  token     String    @unique
+  type      TokenType
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime  @default(now())
 }
 
 model FoodSession {

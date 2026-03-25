@@ -5,26 +5,84 @@ import { upload } from "../middleware/upload";
 
 const router = Router();
 
+const userSelect = {
+  id: true,
+  email: true,
+  name: true,
+  age: true,
+  gender: true,
+  company: true,
+  photo: true,
+  role: true,
+  banned: true,
+  createdAt: true,
+} as const;
+
 router.get("/", authenticate, requireAdmin, async (_req: AuthRequest, res: Response) => {
   try {
     const users = await prisma.user.findMany({
-      select: {
-        id: true,
-        email: true,
-        name: true,
-        age: true,
-        gender: true,
-        company: true,
-        photo: true,
-        role: true,
-        createdAt: true,
-      },
+      select: userSelect,
       orderBy: { createdAt: "desc" },
     });
     res.json({ users });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Failed to fetch users" });
+  }
+});
+
+router.put("/:id/ban", authenticate, requireAdmin, async (req: AuthRequest, res: Response) => {
+  try {
+    const id = req.params.id as string;
+    if (id === req.user!.id) {
+      res.status(400).json({ error: "Cannot ban yourself" });
+      return;
+    }
+    const user = await prisma.user.update({
+      where: { id },
+      data: { banned: true },
+      select: userSelect,
+    });
+    res.json({ user });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Failed to ban user" });
+  }
+});
+
+router.put("/:id/unban", authenticate, requireAdmin, async (req: AuthRequest, res: Response) => {
+  try {
+    const user = await prisma.user.update({
+      where: { id: req.params.id as string },
+      data: { banned: false },
+      select: userSelect,
+    });
+    res.json({ user });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Failed to unban user" });
+  }
+});
+
+router.delete("/:id", authenticate, requireAdmin, async (req: AuthRequest, res: Response) => {
+  try {
+    const id = req.params.id as string;
+    if (id === req.user!.id) {
+      res.status(400).json({ error: "Cannot delete yourself" });
+      return;
+    }
+    // Delete all related data then the user
+    await prisma.$transaction([
+      prisma.notification.deleteMany({ where: { userId: id } }),
+      prisma.pollVote.deleteMany({ where: { userId: id } }),
+      prisma.orderItem.deleteMany({ where: { order: { userId: id } } }),
+      prisma.order.deleteMany({ where: { userId: id } }),
+      prisma.user.delete({ where: { id } }),
+    ]);
+    res.json({ success: true });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Failed to delete user" });
   }
 });
 
