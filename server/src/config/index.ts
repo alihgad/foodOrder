@@ -3,6 +3,10 @@ dotenv.config({
   path: "./server/.env",
 });
 
+dotenv.config({
+  path: "./.env",
+});
+
 const nodeEnv = process.env.NODE_ENV || "development";
 const isProduction = nodeEnv === "production";
 
@@ -23,13 +27,17 @@ const jwtSecret = isProduction
   ? requireEnv("JWT_SECRET")
   : (process.env.JWT_SECRET || "dev-secret-change-in-production");
 
+
+  console.log(process.env );
+  
+
 if (!process.env.SMTP_USER || !process.env.SMTP_PASS) {
   console.warn("Warning: SMTP_USER or SMTP_PASS not set — email sending will fail");
 }
 
 export const config = {
   nodeEnv,
-  port: parsePort(process.env.PORT, 3001),
+  port: parsePort(process.env.PORT, 8001),
   jwtSecret,
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || "7d",
   clientUrls: (process.env.CLIENT_URL || "http://localhost:8000").split(",").map((u) => u.trim()),

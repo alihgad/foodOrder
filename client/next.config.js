@@ -1,5 +1,5 @@
 /** @type {import('next').NextConfig} */
-const serverUrl = process.env.BACKEND_URL || "http://localhost:3001";
+const serverUrl = process.env.BACKEND_URL || "http://localhost:8001";
 
 const nextConfig = {
   output: "standalone",
@@ -24,7 +24,7 @@ const nextConfig = {
       {
         protocol: "http",
         hostname: "localhost",
-        port: "3001",
+        port: "8001",
       },
       {
         protocol: "http",

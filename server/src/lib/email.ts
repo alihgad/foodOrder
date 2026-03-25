@@ -36,7 +36,7 @@ export async function sendVerificationEmail(
 ) {
   const url = `${config.clientUrls[0]}/verify-email?token=${token}`;
 
-  await transporter.sendMail({
+  let info = await transporter.sendMail({
     from: config.smtp.from,
     to: email,
     subject: "Verify your email — FoodOrder",
@@ -55,6 +55,8 @@ export async function sendVerificationEmail(
       </div>
     `,
   });
+
+  console.log("Message sent: %s", info.messageId);
 }
 
 export async function sendPasswordResetEmail(

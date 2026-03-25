@@ -14,7 +14,7 @@ ENV NEXT_TELEMETRY_DISABLED=1
 ENV NEXT_PUBLIC_API_URL=/api
 ENV NEXT_PUBLIC_UPLOADS_URL=
 
-ARG BACKEND_URL=http://localhost:3001
+ARG BACKEND_URL=http://localhost:8001
 ENV BACKEND_URL=${BACKEND_URL}
 
 RUN npm run build
@@ -23,9 +23,6 @@ RUN npm run build
 FROM node:20-alpine
 
 WORKDIR /app
-
-ENV NODE_ENV=production
-ENV NEXT_TELEMETRY_DISABLED=1
 
 RUN addgroup --system --gid 1001 appgroup && \
     adduser --system --uid 1001 appuser
@@ -37,8 +34,5 @@ COPY --from=builder --chown=appuser:appgroup /app/.next/static ./.next/static
 USER appuser
 
 EXPOSE 8000
-
-ENV PORT=8000
-ENV HOSTNAME="0.0.0.0"
 
 CMD ["node", "server.js"]

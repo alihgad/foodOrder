@@ -17,7 +17,6 @@ FROM node:20-alpine
 
 WORKDIR /app
 
-ENV NODE_ENV=production
 
 RUN addgroup --system --gid 1001 appgroup && \
     adduser --system --uid 1001 appuser
@@ -37,7 +36,7 @@ RUN mkdir -p uploads && chown -R appuser:appgroup uploads && \
 
 USER appuser
 
-EXPOSE 3001
+EXPOSE 8001
 
 ENTRYPOINT ["./docker-entrypoint.sh"]
 CMD ["node", "dist/index.js"]
