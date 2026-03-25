@@ -34,7 +34,7 @@ export async function sendVerificationEmail(
   name: string,
   token: string
 ) {
-  const url = `${config.clientUrl}/verify-email?token=${token}`;
+  const url = `${config.clientUrls[0]}/verify-email?token=${token}`;
 
   await transporter.sendMail({
     from: config.smtp.from,
@@ -62,7 +62,7 @@ export async function sendPasswordResetEmail(
   name: string,
   token: string
 ) {
-  const url = `${config.clientUrl}/reset-password?token=${token}`;
+  const url = `${config.clientUrls[0]}/reset-password?token=${token}`;
 
   await transporter.sendMail({
     from: config.smtp.from,
