@@ -135,6 +135,7 @@ export default function SessionDetailPage({ params }: { params: Promise<{ id: st
   }
 
   const totalCartPrice = cart.reduce((sum, c) => sum + c.price * c.quantity, 0);
+  const menuItems = session.menuGroup?.items ?? [];
 
   const statusColors: Record<string, string> = {
     ACTIVE: "bg-blue-100 text-blue-700",
@@ -241,7 +242,7 @@ export default function SessionDetailPage({ params }: { params: Promise<{ id: st
           )}
 
           {/* Menu */}
-          {session.menuItems.length > 0 && (
+          {menuItems.length > 0 && (
             <div>
               <h2 className="flex items-center gap-2 text-lg font-semibold text-stone-900 mb-4">
                 <UtensilsCrossed className="h-5 w-5 text-brand-600" />
@@ -251,7 +252,7 @@ export default function SessionDetailPage({ params }: { params: Promise<{ id: st
               {/* Group by category */}
               {(() => {
                 const categories: Record<string, any[]> = {};
-                session.menuItems.forEach((item: any) => {
+                menuItems.forEach((item: any) => {
                   const cat = item.category || "Other";
                   if (!categories[cat]) categories[cat] = [];
                   categories[cat].push(item);
@@ -335,12 +336,12 @@ export default function SessionDetailPage({ params }: { params: Promise<{ id: st
             </div>
           )}
 
-          {session.menuItems.length === 0 && session.polls.length === 0 && (
+          {menuItems.length === 0 && session.polls.length === 0 && (
             <div className="rounded-2xl border border-dashed border-stone-300 p-12 text-center">
               <Clock className="mx-auto h-10 w-10 text-stone-300" />
               <p className="mt-3 font-medium text-stone-500">Session is being set up</p>
               <p className="mt-1 text-sm text-stone-400">
-                The admin will add polls and menu items soon
+                The admin will add polls or attach a menu group soon
               </p>
             </div>
           )}

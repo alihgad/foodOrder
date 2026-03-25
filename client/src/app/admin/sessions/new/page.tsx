@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Sparkles } from "lucide-react";
@@ -9,23 +9,36 @@ import { useToast } from "@/context/ToastContext";
 import { api } from "@/lib/api";
 
 export default function NewSessionPage() {
-  const { isAdmin } = useAuth();
+  const { user, loading: authLoading, isAdmin } = useAuth();
   const { toast } = useToast();
   const router = useRouter();
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
+  const [groups, setGroups] = useState<any[]>([]);
+  const [menuGroupId, setMenuGroupId] = useState("");
   const [loading, setLoading] = useState(false);
 
-  if (!isAdmin) {
-    router.push("/dashboard");
-    return null;
-  }
+  useEffect(() => {
+    if (!authLoading && (!user || !isAdmin)) {
+      router.push("/dashboard");
+      return;
+    }
+    if (!user) return;
+    api.getMenuGroups().then((data) => setGroups(data.groups)).catch(() => {});
+  }, [user, authLoading, isAdmin, router]);
+
+  if (authLoading || !user) return null;
+  if (!isAdmin) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     try {
-      const { session } = await api.createSession({ title, description });
+      const { session } = await api.createSession({
+        title,
+        description,
+        menuGroupId: menuGroupId || undefined,
+      });
       toast("Session created!");
       router.push(`/admin/sessions/${session.id}`);
     } catch (err: any) {
@@ -72,6 +85,26 @@ export default function NewSessionPage() {
               rows={3}
               placeholder="Optional description or special notes..."
             />
+          </div>
+          <div>
+            <label className="mb-1.5 block text-sm font-medium text-stone-700">
+              Menu Group
+            </label>
+            <select
+              value={menuGroupId}
+              onChange={(e) => setMenuGroupId(e.target.value)}
+              className="input-base"
+            >
+              <option value="">No menu group yet</option>
+              {groups.map((group) => (
+                <option key={group.id} value={group.id}>
+                  {group.name} ({group._count.items} items)
+                </option>
+              ))}
+            </select>
+            <p className="mt-1 text-xs text-stone-400">
+              Pick a reusable group now, or assign one later from the session page.
+            </p>
           </div>
           <div className="flex items-center gap-3 pt-2">
             <button type="submit" disabled={loading} className="btn-primary">
