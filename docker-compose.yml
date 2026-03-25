@@ -5,28 +5,28 @@ services:
     environment:
       DATABASE_URL: ${DATABASE_URL:-postgresql://ali:7599@192.168.1.249:5432/foodorder?schema=public}
       JWT_SECRET: ${JWT_SECRET:-super-secret-jwt-key-for-food-order-app-2024}
-      PORT: "3001"
+      PORT: "8001"
       CLIENT_URL: "*"
       SEED_DB: ${SEED_DB:-false}
     volumes:
       - uploads:/app/uploads
     expose:
-      - "3001"
+      - "8001"
 
   client:
     build:
       context: ./client
       args:
-        BACKEND_URL: http://server:3001
+        BACKEND_URL: http://server:8001
     restart: unless-stopped
     depends_on:
       - server
     environment:
-      BACKEND_URL: http://server:3001
+      BACKEND_URL: http://server:8001
       NEXT_PUBLIC_API_URL: /api
       NEXT_PUBLIC_UPLOADS_URL: ""
     ports:
-      - "${APP_PORT:-3000}:3000"
+      - "${APP_PORT:-8000}:8000"
 
 volumes:
   uploads:
