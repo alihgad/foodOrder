@@ -117,7 +117,7 @@ class ApiClient {
   }
 
   // Sessions
-  createSession(data: { title: string; description?: string }) {
+  createSession(data: { title: string; description?: string; menuGroupId?: string }) {
     return this.request<{ session: any }>("/sessions", {
       method: "POST",
       body: JSON.stringify(data),
@@ -173,17 +173,66 @@ class ApiClient {
     });
   }
 
-  // Menu
-  addMenuItem(sessionId: string, formData: FormData) {
-    return this.request<{ menuItem: any }>(`/sessions/${sessionId}/menu`, {
+  // Menu Groups
+  getMenuGroups() {
+    return this.request<{ groups: any[] }>("/menu-groups");
+  }
+
+  getMenuGroup(id: string) {
+    return this.request<{ group: any }>(`/menu-groups/${id}`);
+  }
+
+  createMenuGroup(data: { name: string; description?: string }) {
+    return this.request<{ group: any }>("/menu-groups", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  updateMenuGroup(id: string, data: { name?: string; description?: string }) {
+    return this.request<{ group: any }>(`/menu-groups/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+  }
+
+  deleteMenuGroup(id: string) {
+    return this.request<{ success: boolean }>(`/menu-groups/${id}`, {
+      method: "DELETE",
+    });
+  }
+
+  addGroupMenuItem(groupId: string, formData: FormData) {
+    return this.request<{ item: any }>(`/menu-groups/${groupId}/items`, {
       method: "POST",
       body: formData,
     });
   }
 
-  deleteMenuItem(id: string) {
-    return this.request<{ success: boolean }>(`/menu/${id}`, {
+  updateGroupMenuItem(id: string, formData: FormData) {
+    return this.request<{ item: any }>(`/menu-groups/items/${id}`, {
+      method: "PUT",
+      body: formData,
+    });
+  }
+
+  deleteGroupMenuItem(id: string) {
+    return this.request<{ success: boolean }>(`/menu-groups/items/${id}`, {
       method: "DELETE",
+    });
+  }
+
+  requestMenuItem(groupId: string, data: { name: string; description?: string; price?: number; category?: string }) {
+    return this.request<{ request: any }>(`/menu-groups/${groupId}/requests`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  handleMenuItemRequest(requestId: string, status: "APPROVED" | "REJECTED") {
+    return this.request<{ request: any }>(`/menu-groups/requests/${requestId}`, {
+      method: "PUT",
+      body: JSON.stringify({ status }),
     });
   }
 
@@ -204,6 +253,24 @@ class ApiClient {
 
   getOrderSummary(sessionId: string) {
     return this.request<{ summary: any }>(`/sessions/${sessionId}/summary`);
+  }
+
+  // Restaurant Menus
+  getRestaurantMenus() {
+    return this.request<{ menus: any[] }>("/restaurant-menus");
+  }
+
+  uploadRestaurantMenu(formData: FormData) {
+    return this.request<{ menu: any }>("/restaurant-menus", {
+      method: "POST",
+      body: formData,
+    });
+  }
+
+  deleteRestaurantMenu(id: string) {
+    return this.request<{ success: boolean }>(`/restaurant-menus/${id}`, {
+      method: "DELETE",
+    });
   }
 
   // Notifications

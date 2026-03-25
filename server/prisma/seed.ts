@@ -22,7 +22,7 @@ async function main() {
   });
 
   // Create test users
-  const user1 = await prisma.user.upsert({
+  await prisma.user.upsert({
     where: { email: "sara@example.com" },
     update: {},
     create: {
@@ -36,7 +36,7 @@ async function main() {
     },
   });
 
-  const user2 = await prisma.user.upsert({
+  await prisma.user.upsert({
     where: { email: "omar@example.com" },
     update: {},
     create: {
@@ -50,7 +50,7 @@ async function main() {
     },
   });
 
-  const user3 = await prisma.user.upsert({
+  await prisma.user.upsert({
     where: { email: "layla@example.com" },
     update: {},
     create: {
@@ -64,13 +64,41 @@ async function main() {
     },
   });
 
-  // Create a sample session
+  // Create a menu group
+  const menuGroup = await prisma.menuGroup.create({
+    data: {
+      name: "Pizza Palace",
+      description: "Our favorite pizza place",
+      createdById: admin.id,
+    },
+  });
+
+  // Add menu items to the group
+  const items = [
+    { name: "Margherita Pizza", price: 12.99, category: "Pizza", description: "Classic tomato and mozzarella" },
+    { name: "Pepperoni Pizza", price: 14.99, category: "Pizza", description: "Loaded with pepperoni" },
+    { name: "BBQ Chicken Pizza", price: 15.99, category: "Pizza", description: "BBQ sauce, chicken, red onion" },
+    { name: "Caesar Salad", price: 8.99, category: "Sides", description: "Crisp romaine with caesar dressing" },
+    { name: "Garlic Bread", price: 5.99, category: "Sides", description: "Toasted with garlic butter" },
+    { name: "Coke", price: 2.49, category: "Drinks" },
+    { name: "Sprite", price: 2.49, category: "Drinks" },
+    { name: "Water", price: 1.49, category: "Drinks" },
+  ];
+
+  for (const item of items) {
+    await prisma.menuItem.create({
+      data: { groupId: menuGroup.id, ...item },
+    });
+  }
+
+  // Create a sample session linked to the menu group
   const session = await prisma.foodSession.create({
     data: {
       title: "Friday Lunch",
       description: "Weekly team lunch order!",
       status: "ORDERING",
       createdById: admin.id,
+      menuGroupId: menuGroup.id,
     },
   });
 
@@ -90,29 +118,12 @@ async function main() {
     },
   });
 
-  // Create menu items
-  const items = [
-    { name: "Margherita Pizza", price: 12.99, category: "Pizza", description: "Classic tomato and mozzarella" },
-    { name: "Pepperoni Pizza", price: 14.99, category: "Pizza", description: "Loaded with pepperoni" },
-    { name: "BBQ Chicken Pizza", price: 15.99, category: "Pizza", description: "BBQ sauce, chicken, red onion" },
-    { name: "Caesar Salad", price: 8.99, category: "Sides", description: "Crisp romaine with caesar dressing" },
-    { name: "Garlic Bread", price: 5.99, category: "Sides", description: "Toasted with garlic butter" },
-    { name: "Coke", price: 2.49, category: "Drinks" },
-    { name: "Sprite", price: 2.49, category: "Drinks" },
-    { name: "Water", price: 1.49, category: "Drinks" },
-  ];
-
-  for (const item of items) {
-    await prisma.menuItem.create({
-      data: { sessionId: session.id, ...item },
-    });
-  }
-
   console.log("Seeded successfully!");
   console.log(`\nAdmin login:  ali@foodorder.com / password123`);
   console.log(`Test users:   sara@example.com / password123`);
   console.log(`              omar@example.com / password123`);
   console.log(`              layla@example.com / password123`);
+  console.log(`\nMenu group:   ${menuGroup.name} (${items.length} items)`);
 }
 
 main()

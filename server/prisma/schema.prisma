@@ -28,26 +28,44 @@ enum TokenType {
   PASSWORD_RESET
 }
 
+enum RequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
 model User {
-  id        String   @id @default(uuid())
-  email     String   @unique
-  password  String
-  name      String
-  age       Int?
-  gender    String?
-  company   String?
-  photo     String?
-  role      Role     @default(USER)
+  id         String   @id @default(uuid())
+  email      String   @unique
+  password   String
+  name       String
+  age        Int?
+  gender     String?
+  company    String?
+  photo      String?
+  role       Role     @default(USER)
   banned     Boolean  @default(false)
   isVerified Boolean  @default(false)
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
-  sessions      FoodSession[]
-  votes         PollVote[]
-  orders        Order[]
-  notifications Notification[]
-  tokens        Token[]
+  sessions         FoodSession[]
+  votes            PollVote[]
+  orders           Order[]
+  notifications    Notification[]
+  tokens           Token[]
+  restaurantMenus  RestaurantMenu[]
+  menuGroups       MenuGroup[]
+  menuItemRequests MenuItemRequest[]
+}
+
+model RestaurantMenu {
+  id           String   @id @default(uuid())
+  name         String
+  image        String
+  uploadedById String
+  uploadedBy   User     @relation(fields: [uploadedById], references: [id], onDelete: Cascade)
+  createdAt    DateTime @default(now())
 }
 
 model Token {
@@ -60,6 +78,47 @@ model Token {
   createdAt DateTime  @default(now())
 }
 
+model MenuGroup {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  createdById String
+  createdBy   User     @relation(fields: [createdById], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  items    MenuItem[]
+  sessions FoodSession[]
+  requests MenuItemRequest[]
+}
+
+model MenuItem {
+  id          String    @id @default(uuid())
+  groupId     String
+  group       MenuGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  name        String
+  description String?
+  price       Float?
+  category    String?
+  image       String?
+
+  orderItems OrderItem[]
+}
+
+model MenuItemRequest {
+  id          String        @id @default(uuid())
+  groupId     String
+  group       MenuGroup     @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  description String?
+  price       Float?
+  category    String?
+  status      RequestStatus @default(PENDING)
+  createdAt   DateTime      @default(now())
+}
+
 model FoodSession {
   id          String        @id @default(uuid())
   title       String
@@ -67,21 +126,22 @@ model FoodSession {
   status      SessionStatus @default(ACTIVE)
   createdById String
   createdBy   User          @relation(fields: [createdById], references: [id])
+  menuGroupId String?
+  menuGroup   MenuGroup?    @relation(fields: [menuGroupId], references: [id])
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
 
-  polls     Poll[]
-  menuItems MenuItem[]
-  orders    Order[]
+  polls  Poll[]
+  orders Order[]
 }
 
 model Poll {
-  id        String     @id @default(uuid())
+  id        String      @id @default(uuid())
   sessionId String
   session   FoodSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   question  String
-  status    PollStatus @default(OPEN)
-  createdAt DateTime   @default(now())
+  status    PollStatus  @default(OPEN)
+  createdAt DateTime    @default(now())
 
   options PollOption[]
   votes   PollVote[]
@@ -107,19 +167,6 @@ model PollVote {
   user     User       @relation(fields: [userId], references: [id])
 
   @@unique([pollId, userId])
-}
-
-model MenuItem {
-  id          String      @id @default(uuid())
-  sessionId   String
-  session     FoodSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
-  name        String
-  description String?
-  price       Float?
-  category    String?
-  image       String?
-
-  orderItems OrderItem[]
 }
 
 model Order {
