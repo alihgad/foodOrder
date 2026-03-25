@@ -11,6 +11,7 @@ import {
   LayoutDashboard,
   ChevronDown,
   Shield,
+  BookOpen,
   Menu,
   X,
 } from "lucide-react";
@@ -68,6 +69,7 @@ export default function Navbar() {
   const navLinks = [
     { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
     { href: "/sessions", label: "Sessions", icon: UtensilsCrossed },
+    { href: "/menus", label: "Menus", icon: BookOpen },
     ...(isAdmin ? [{ href: "/admin", label: "Admin", icon: Shield }] : []),
   ];
 

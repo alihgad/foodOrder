@@ -8,8 +8,9 @@ import userRoutes from "./routes/users";
 import sessionRoutes from "./routes/sessions";
 import pollRoutes from "./routes/polls";
 import orderRoutes from "./routes/orders";
-import menuRoutes from "./routes/menu";
+import menuGroupRoutes from "./routes/menu-groups";
 import notificationRoutes from "./routes/notifications";
+import restaurantMenuRoutes from "./routes/restaurant-menus";
 
 const app = express();
 
@@ -27,8 +28,9 @@ app.use("/api/users", userRoutes);
 app.use("/api/sessions", sessionRoutes);
 app.use("/api", pollRoutes);
 app.use("/api", orderRoutes);
-app.use("/api", menuRoutes);
+app.use("/api/menu-groups", menuGroupRoutes);
 app.use("/api/notifications", notificationRoutes);
+app.use("/api/restaurant-menus", restaurantMenuRoutes);
 
 app.get("/api/health", (_req, res) => {
   res.json({ status: "ok" });

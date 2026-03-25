@@ -7,7 +7,7 @@ const router = Router();
 
 router.post("/", authenticate, requireAdmin, async (req: AuthRequest, res: Response) => {
   try {
-    const { title, description } = req.body;
+    const { title, description, menuGroupId } = req.body;
     if (!title) {
       res.status(400).json({ error: "Title is required" });
       return;
@@ -17,9 +17,13 @@ router.post("/", authenticate, requireAdmin, async (req: AuthRequest, res: Respo
       data: {
         title,
         description: description || null,
+        menuGroupId: menuGroupId || null,
         createdById: req.user!.id,
       },
-      include: { createdBy: { select: { id: true, name: true } } },
+      include: {
+        createdBy: { select: { id: true, name: true } },
+        menuGroup: { select: { id: true, name: true } },
+      },
     });
 
     res.status(201).json({ session });
@@ -34,7 +38,8 @@ router.get("/", authenticate, async (_req: AuthRequest, res: Response) => {
     const sessions = await prisma.foodSession.findMany({
       include: {
         createdBy: { select: { id: true, name: true } },
-        _count: { select: { orders: true, polls: true, menuItems: true } },
+        menuGroup: { select: { id: true, name: true, _count: { select: { items: true } } } },
+        _count: { select: { orders: true, polls: true } },
       },
       orderBy: { createdAt: "desc" },
     });
@@ -51,6 +56,11 @@ router.get("/:id", authenticate, async (req: AuthRequest, res: Response) => {
       where: { id: req.params.id as string },
       include: {
         createdBy: { select: { id: true, name: true } },
+        menuGroup: {
+          include: {
+            items: { orderBy: { category: "asc" } },
+          },
+        },
         polls: {
           include: {
             options: {
@@ -60,7 +70,6 @@ router.get("/:id", authenticate, async (req: AuthRequest, res: Response) => {
           },
           orderBy: { createdAt: "desc" },
         },
-        menuItems: { orderBy: { category: "asc" } },
         orders: {
           include: {
             user: { select: { id: true, name: true, photo: true } },
@@ -85,16 +94,20 @@ router.get("/:id", authenticate, async (req: AuthRequest, res: Response) => {
 
 router.put("/:id", authenticate, requireAdmin, async (req: AuthRequest, res: Response) => {
   try {
-    const { title, description, status } = req.body;
+    const { title, description, status, menuGroupId } = req.body;
     const data: Record<string, unknown> = {};
     if (title) data.title = title;
     if (description !== undefined) data.description = description;
     if (status) data.status = status;
+    if (menuGroupId !== undefined) data.menuGroupId = menuGroupId || null;
 
     const session = await prisma.foodSession.update({
       where: { id: req.params.id as string },
       data,
-      include: { createdBy: { select: { id: true, name: true } } },
+      include: {
+        createdBy: { select: { id: true, name: true } },
+        menuGroup: { select: { id: true, name: true } },
+      },
     });
 
     res.json({ session });
@@ -141,7 +154,6 @@ router.post("/:id/notify", authenticate, requireAdmin, async (req: AuthRequest, 
 
     await prisma.notification.createMany({ data: notifData });
 
-    // Push via Socket.IO to each user
     for (const u of users) {
       emitToUser(u.id, "notification", {
         type: "FOOD_TIME",
