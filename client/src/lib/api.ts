@@ -1,0 +1,192 @@
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "/api";
+
+class ApiClient {
+  private getToken(): string | null {
+    if (typeof window === "undefined") return null;
+    return localStorage.getItem("token");
+  }
+
+  private async request<T>(
+    path: string,
+    options: RequestInit = {}
+  ): Promise<T> {
+    const token = this.getToken();
+    const headers: Record<string, string> = {
+      ...(options.headers as Record<string, string>),
+    };
+
+    if (token) {
+      headers["Authorization"] = `Bearer ${token}`;
+    }
+
+    if (!(options.body instanceof FormData)) {
+      headers["Content-Type"] = "application/json";
+    }
+
+    const res = await fetch(`${API_URL}${path}`, {
+      ...options,
+      headers,
+    });
+
+    if (res.status === 401) {
+      localStorage.removeItem("token");
+      if (typeof window !== "undefined" && !window.location.pathname.includes("/login")) {
+        window.location.href = "/login";
+      }
+      throw new Error("Unauthorized");
+    }
+
+    const data = await res.json();
+
+    if (!res.ok) {
+      throw new Error(data.error || "Request failed");
+    }
+
+    return data;
+  }
+
+  // Auth
+  register(formData: FormData) {
+    return this.request<{ user: any; token: string }>("/auth/register", {
+      method: "POST",
+      body: formData,
+    });
+  }
+
+  login(email: string, password: string) {
+    return this.request<{ user: any; token: string }>("/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ email, password }),
+    });
+  }
+
+  getMe() {
+    return this.request<{ user: any }>("/auth/me");
+  }
+
+  // Users
+  getUsers() {
+    return this.request<{ users: any[] }>("/users");
+  }
+
+  updateProfile(formData: FormData) {
+    return this.request<{ user: any }>("/users/profile", {
+      method: "PUT",
+      body: formData,
+    });
+  }
+
+  // Sessions
+  createSession(data: { title: string; description?: string }) {
+    return this.request<{ session: any }>("/sessions", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  getSessions() {
+    return this.request<{ sessions: any[] }>("/sessions");
+  }
+
+  getSession(id: string) {
+    return this.request<{ session: any }>(`/sessions/${id}`);
+  }
+
+  updateSession(id: string, data: Record<string, unknown>) {
+    return this.request<{ session: any }>(`/sessions/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+  }
+
+  deleteSession(id: string) {
+    return this.request<{ success: boolean }>(`/sessions/${id}`, {
+      method: "DELETE",
+    });
+  }
+
+  notifyUsers(sessionId: string, message?: string) {
+    return this.request<{ success: boolean; notified: number }>(
+      `/sessions/${sessionId}/notify`,
+      { method: "POST", body: JSON.stringify({ message }) }
+    );
+  }
+
+  // Polls
+  createPoll(sessionId: string, data: { question: string; options: string[] }) {
+    return this.request<{ poll: any }>(`/sessions/${sessionId}/polls`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  vote(pollId: string, optionId: string) {
+    return this.request<{ vote: any }>(`/polls/${pollId}/vote`, {
+      method: "POST",
+      body: JSON.stringify({ optionId }),
+    });
+  }
+
+  closePoll(pollId: string) {
+    return this.request<{ poll: any }>(`/polls/${pollId}/close`, {
+      method: "PUT",
+    });
+  }
+
+  // Menu
+  addMenuItem(sessionId: string, formData: FormData) {
+    return this.request<{ menuItem: any }>(`/sessions/${sessionId}/menu`, {
+      method: "POST",
+      body: formData,
+    });
+  }
+
+  deleteMenuItem(id: string) {
+    return this.request<{ success: boolean }>(`/menu/${id}`, {
+      method: "DELETE",
+    });
+  }
+
+  // Orders
+  placeOrder(
+    sessionId: string,
+    data: { items: { menuItemId: string; quantity: number; notes?: string }[]; notes?: string }
+  ) {
+    return this.request<{ order: any }>(`/sessions/${sessionId}/orders`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  getOrders(sessionId: string) {
+    return this.request<{ orders: any[] }>(`/sessions/${sessionId}/orders`);
+  }
+
+  getOrderSummary(sessionId: string) {
+    return this.request<{ summary: any }>(`/sessions/${sessionId}/summary`);
+  }
+
+  // Notifications
+  getNotifications() {
+    return this.request<{ notifications: any[]; unreadCount: number }>("/notifications");
+  }
+
+  markNotificationRead(id: string) {
+    return this.request<{ notification: any }>(`/notifications/${id}/read`, {
+      method: "PUT",
+    });
+  }
+
+  markAllNotificationsRead() {
+    return this.request<{ success: boolean }>("/notifications/read-all", {
+      method: "PUT",
+    });
+  }
+}
+
+export const api = new ApiClient();
+export const getImageUrl = (path: string | null) => {
+  if (!path) return null;
+  const base = process.env.NEXT_PUBLIC_UPLOADS_URL || "";
+  return `${base}${path}`;
+};

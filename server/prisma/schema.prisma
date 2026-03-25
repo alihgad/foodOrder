@@ -1,0 +1,142 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  USER
+}
+
+enum SessionStatus {
+  ACTIVE
+  ORDERING
+  CLOSED
+}
+
+enum PollStatus {
+  OPEN
+  CLOSED
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  name      String
+  age       Int?
+  gender    String?
+  company   String?
+  photo     String?
+  role      Role     @default(USER)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  sessions      FoodSession[]
+  votes         PollVote[]
+  orders        Order[]
+  notifications Notification[]
+}
+
+model FoodSession {
+  id          String        @id @default(uuid())
+  title       String
+  description String?
+  status      SessionStatus @default(ACTIVE)
+  createdById String
+  createdBy   User          @relation(fields: [createdById], references: [id])
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  polls     Poll[]
+  menuItems MenuItem[]
+  orders    Order[]
+}
+
+model Poll {
+  id        String     @id @default(uuid())
+  sessionId String
+  session   FoodSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  question  String
+  status    PollStatus @default(OPEN)
+  createdAt DateTime   @default(now())
+
+  options PollOption[]
+  votes   PollVote[]
+}
+
+model PollOption {
+  id     String @id @default(uuid())
+  pollId String
+  poll   Poll   @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  name   String
+  image  String?
+
+  votes PollVote[]
+}
+
+model PollVote {
+  id       String     @id @default(uuid())
+  pollId   String
+  poll     Poll       @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  optionId String
+  option   PollOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
+  userId   String
+  user     User       @relation(fields: [userId], references: [id])
+
+  @@unique([pollId, userId])
+}
+
+model MenuItem {
+  id          String      @id @default(uuid())
+  sessionId   String
+  session     FoodSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  name        String
+  description String?
+  price       Float?
+  category    String?
+  image       String?
+
+  orderItems OrderItem[]
+}
+
+model Order {
+  id        String      @id @default(uuid())
+  sessionId String
+  session   FoodSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User        @relation(fields: [userId], references: [id])
+  notes     String?
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  items OrderItem[]
+
+  @@unique([sessionId, userId])
+}
+
+model OrderItem {
+  id         String   @id @default(uuid())
+  orderId    String
+  order      Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  menuItemId String
+  menuItem   MenuItem @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  quantity   Int      @default(1)
+  notes      String?
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  type      String
+  title     String
+  message   String
+  sessionId String?
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
