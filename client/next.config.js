@@ -13,6 +13,10 @@ const nextConfig = {
         source: "/uploads/:path*",
         destination: `${serverUrl}/uploads/:path*`,
       },
+      {
+        source: "/socket.io/:path*",
+        destination: `${serverUrl}/socket.io/:path*`,
+      },
     ];
   },
   images: {

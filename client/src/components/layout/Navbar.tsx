@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import {
   UtensilsCrossed,
   Bell,
@@ -17,6 +17,7 @@ import {
 import { useAuth } from "@/context/AuthContext";
 import { api, getImageUrl } from "@/lib/api";
 import { cn, getInitials } from "@/lib/utils";
+import { useSocket, playNotificationSound } from "@/hooks/useSocket";
 
 export default function Navbar() {
   const { user, logout, isAdmin } = useAuth();
@@ -28,19 +29,26 @@ export default function Navbar() {
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [showMobileMenu, setShowMobileMenu] = useState(false);
 
+  // Load initial notifications
   useEffect(() => {
     if (!user) return;
-    const fetchNotifications = async () => {
-      try {
-        const data = await api.getNotifications();
-        setUnreadCount(data.unreadCount);
-        setNotifications(data.notifications);
-      } catch {}
-    };
-    fetchNotifications();
-    const interval = setInterval(fetchNotifications, 30000);
-    return () => clearInterval(interval);
+    api.getNotifications().then((data) => {
+      setUnreadCount(data.unreadCount);
+      setNotifications(data.notifications);
+    }).catch(() => {});
   }, [user]);
+
+  // Real-time notifications via Socket.IO
+  const handleSocketNotification = useCallback((data: any) => {
+    playNotificationSound();
+    setUnreadCount((prev) => prev + 1);
+    setNotifications((prev) => [
+      { id: Date.now().toString(), ...data, read: false, createdAt: new Date().toISOString() },
+      ...prev,
+    ]);
+  }, []);
+
+  useSocket(user ? handleSocketNotification : undefined);
 
   const handleLogout = () => {
     logout();

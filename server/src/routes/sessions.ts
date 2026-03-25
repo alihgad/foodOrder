@@ -1,6 +1,7 @@
 import { Router, Response } from "express";
 import prisma from "../lib/prisma";
 import { authenticate, requireAdmin, AuthRequest } from "../middleware/auth";
+import { emitToUser } from "../lib/socket";
 
 const router = Router();
 
@@ -130,15 +131,25 @@ router.post("/:id/notify", authenticate, requireAdmin, async (req: AuthRequest, 
 
     const message = req.body.message || `Time to order food! Session: ${session.title}`;
 
-    await prisma.notification.createMany({
-      data: users.map((u) => ({
-        userId: u.id,
+    const notifData = users.map((u) => ({
+      userId: u.id,
+      type: "FOOD_TIME",
+      title: "It's Food Time!",
+      message,
+      sessionId: session.id,
+    }));
+
+    await prisma.notification.createMany({ data: notifData });
+
+    // Push via Socket.IO to each user
+    for (const u of users) {
+      emitToUser(u.id, "notification", {
         type: "FOOD_TIME",
         title: "It's Food Time!",
         message,
         sessionId: session.id,
-      })),
-    });
+      });
+    }
 
     res.json({ success: true, notified: users.length });
   } catch (err) {
