@@ -15,7 +15,7 @@ const app = express();
 
 app.use(
   cors({
-    origin: config.clientUrl ? config.clientUrl.split(",") : "*",
+    origin: config.clientUrls,
     credentials: true,
   })
 );

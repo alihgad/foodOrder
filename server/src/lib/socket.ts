@@ -11,7 +11,7 @@ const userSockets = new Map<string, Set<string>>();
 export function initSocket(httpServer: HttpServer) {
   io = new Server(httpServer, {
     cors: {
-      origin: config.clientUrl ? config.clientUrl.split(",") : "*",
+      origin: config.clientUrls,
       credentials: true,
     },
   });

@@ -99,7 +99,7 @@ router.post("/login", async (req: Request, res: Response) => {
     const token = jwt.sign(
       { id: user.id, email: user.email, role: user.role },
       config.jwtSecret,
-      { expiresIn: "7d" }
+      { expiresIn: config.jwtExpiresIn as import("jsonwebtoken").SignOptions["expiresIn"] }
     );
 
     const { password: _, ...userWithoutPassword } = user;

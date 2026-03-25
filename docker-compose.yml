@@ -3,15 +3,27 @@ services:
     build: ./server
     restart: unless-stopped
     environment:
-      DATABASE_URL: ${DATABASE_URL:-postgresql://ali:7599@192.168.1.249:5432/foodorder?schema=public}
-      JWT_SECRET: ${JWT_SECRET:-super-secret-jwt-key-for-food-order-app-2024}
+      NODE_ENV: production
+      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL is required}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
       PORT: "8001"
-      CLIENT_URL: "*"
+      CLIENT_URL: ${CLIENT_URL:-http://localhost:8000}
       SEED_DB: ${SEED_DB:-false}
+      SMTP_HOST: ${SMTP_HOST:-smtp.gmail.com}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_FROM: ${SMTP_FROM:-FoodOrder <noreply@foodorder.com>}
     volumes:
       - uploads:/app/uploads
     expose:
       - "8001"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8001/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
 
   client:
     build:
@@ -20,7 +32,8 @@ services:
         BACKEND_URL: http://server:8001
     restart: unless-stopped
     depends_on:
-      - server
+      server:
+        condition: service_healthy
     environment:
       BACKEND_URL: http://server:8001
       NEXT_PUBLIC_API_URL: /api
