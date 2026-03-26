@@ -2,7 +2,7 @@
 
 ## Overview
 
-FoodOrder is a full-stack collaborative food ordering web application for teams. It allows admins to create ordering sessions, manage restaurant menus, and run polls, while users can browse menus, vote on restaurants, and place orders within sessions.
+FoodOrder is a full-stack collaborative food ordering web application for teams. It allows admins to create ordering sessions, manage restaurant menus, and run polls, while users can browse menus, vote on restaurants, and place orders within sessions. Includes a payment tracking system (InstaPay / Cash) and global polls.
 
 ---
 
@@ -36,6 +36,7 @@ FoodOrder is a full-stack collaborative food ordering web application for teams.
 │   │   │   ├── /admin           # Admin: dashboard, sessions/new, sessions/[id], menu-groups, menu-groups/[id]
 │   │   │   ├── /dashboard       # User dashboard
 │   │   │   ├── /sessions        # Session list + /[id] detail
+│   │   │   ├── /polls           # Global polls page
 │   │   │   ├── /menus           # Restaurant menus gallery
 │   │   │   ├── /profile         # User profile page
 │   │   │   ├── layout.tsx       # Root layout (AuthProvider, ToastProvider, Navbar)
@@ -62,7 +63,7 @@ FoodOrder is a full-stack collaborative food ordering web application for teams.
 │   │   ├── /config/index.ts     # Env loading: JWT, SMTP, ports, CORS origins
 │   │   ├── /lib
 │   │   │   ├── prisma.ts        # Prisma client singleton
-│   │   │   ├── socket.ts        # Socket.IO init, user-socket mapping, emitToUser/emitToAll
+│   │   │   ├── socket.ts        # Socket.IO init, user-socket mapping, emitToUser/emitToAll/getActiveSocketCount
 │   │   │   └── email.ts         # Nodemailer transporter + sendEmail helper
 │   │   ├── /middleware
 │   │   │   ├── auth.ts          # JWT verification middleware (sets req.user)
@@ -71,13 +72,14 @@ FoodOrder is a full-stack collaborative food ordering web application for teams.
 │   │       ├── auth.ts          # POST register, login, verify-email, forgot-password, reset-password, resend-verification; GET me
 │   │       ├── users.ts         # GET list, PUT profile, PUT ban/unban, DELETE user (admin)
 │   │       ├── sessions.ts      # CRUD sessions, POST notify users
-│   │       ├── orders.ts        # POST place order, GET orders, GET summary
-│   │       ├── polls.ts         # POST create poll, POST vote, PUT close poll
+│   │       ├── orders.ts        # POST place order, GET orders, GET summary, POST pay, PUT payment
+│   │       ├── polls.ts         # POST create poll, POST vote, PUT close poll, GET/POST/DELETE global polls
+│   │       ├── settings.ts      # GET settings, PUT instapay QR (admin)
 │   │       ├── menu-groups.ts   # CRUD menu groups + items + item requests
 │   │       ├── notifications.ts # GET list, PUT mark read, PUT mark all read
 │   │       └── restaurant-menus.ts # GET list, POST upload, DELETE
 │   ├── /prisma
-│   │   ├── schema.prisma        # Database schema (12 models)
+│   │   ├── schema.prisma        # Database schema (13 models)
 │   │   └── seed.ts              # Seed script: test users + sample data
 │   ├── /uploads                 # User-uploaded files (images)
 │   └── package.json
@@ -91,11 +93,13 @@ FoodOrder is a full-stack collaborative food ordering web application for teams.
 
 | Enum            | Values                              |
 | --------------- | ----------------------------------- |
-| `Role`          | ADMIN, USER                         |
-| `SessionStatus` | ACTIVE, ORDERING, CLOSED            |
-| `PollStatus`    | OPEN, CLOSED                        |
-| `TokenType`     | EMAIL_VERIFICATION, PASSWORD_RESET  |
-| `RequestStatus` | PENDING, APPROVED, REJECTED         |
+| `Role`            | ADMIN, USER                         |
+| `SessionStatus`   | ACTIVE, ORDERING, CLOSED            |
+| `PollStatus`      | OPEN, CLOSED                        |
+| `TokenType`       | EMAIL_VERIFICATION, PASSWORD_RESET  |
+| `RequestStatus`   | PENDING, APPROVED, REJECTED         |
+| `PaymentStatus`   | UNPAID, PENDING, PAID               |
+| `PaymentMethod`   | INSTAPAY, CASH                      |
 
 ### Models & Relationships
 
@@ -106,7 +110,7 @@ User (uuid)
 ├── Has many: FoodSession, PollVote, Order, Notification, Token, RestaurantMenu, MenuGroup, MenuItemRequest
 
 FoodSession (uuid)
-├── title, description?, status (ACTIVE/ORDERING/CLOSED)
+├── title, description?, status (ACTIVE/ORDERING/CLOSED), deliveryFee?
 ├── Belongs to: User (createdBy), MenuGroup? (menuGroup)
 ├── Has many: Poll, Order
 
@@ -126,7 +130,7 @@ MenuItemRequest (uuid)
 
 Poll (uuid)
 ├── question, status (OPEN/CLOSED)
-├── Belongs to: FoodSession
+├── Belongs to: FoodSession? (nullable for global polls)
 ├── Has many: PollOption, PollVote
 
 PollOption (uuid)
@@ -139,7 +143,7 @@ PollVote (uuid)
 ├── Unique: [pollId, userId] (one vote per user per poll)
 
 Order (uuid)
-├── notes?, timestamps
+├── notes?, paymentStatus (UNPAID/PENDING/PAID), paymentMethod?, paidAmount?, paymentScreenshot?, timestamps
 ├── Belongs to: FoodSession, User
 ├── Has many: OrderItem
 ├── Unique: [sessionId, userId] (one order per user per session)
@@ -159,6 +163,9 @@ Token (uuid)
 RestaurantMenu (uuid)
 ├── name, image
 ├── Belongs to: User (uploadedBy)
+
+AppSettings (singleton, id="default")
+├── instapayQr?, updatedAt
 ```
 
 ---
@@ -206,13 +213,23 @@ RestaurantMenu (uuid)
 | GET    | `/orders`      | Yes  | Get all orders for session     |
 | GET    | `/summary`     | Yes  | Get order summary for session  |
 
+### Order Payments (`/api/orders`)
+
+| Method | Endpoint            | Auth  | Description                              |
+| ------ | ------------------- | ----- | ---------------------------------------- |
+| POST   | `/:id/pay`          | Yes   | Submit payment (multipart, screenshot for InstaPay) |
+| PUT    | `/:id/payment`      | Admin | Confirm/update payment status            |
+
 ### Polls (`/api`)
 
-| Method | Endpoint                       | Auth  | Description          |
-| ------ | ------------------------------ | ----- | -------------------- |
-| POST   | `/sessions/:id/polls`          | Admin | Create poll          |
-| POST   | `/polls/:id/vote`              | Yes   | Vote on poll         |
-| PUT    | `/polls/:id/close`             | Admin | Close poll           |
+| Method | Endpoint                       | Auth  | Description                     |
+| ------ | ------------------------------ | ----- | ------------------------------- |
+| GET    | `/polls`                       | Yes   | List all global polls           |
+| POST   | `/polls`                       | Admin | Create global poll              |
+| DELETE | `/polls/:id`                   | Admin | Delete poll                     |
+| POST   | `/sessions/:id/polls`          | Admin | Create session poll             |
+| POST   | `/polls/:id/vote`              | Yes   | Vote on poll                    |
+| PUT    | `/polls/:id/close`             | Admin | Close poll                      |
 
 ### Menu Groups (`/api/menu-groups`)
 
@@ -245,6 +262,13 @@ RestaurantMenu (uuid)
 | PUT    | `/:id/read`     | Yes  | Mark notification as read  |
 | PUT    | `/read-all`     | Yes  | Mark all as read           |
 
+### Settings (`/api/settings`)
+
+| Method | Endpoint        | Auth  | Description                    |
+| ------ | --------------- | ----- | ------------------------------ |
+| GET    | `/`             | Yes   | Get app settings               |
+| PUT    | `/instapay`     | Admin | Update InstaPay QR (multipart) |
+
 ### Health
 
 | Method | Endpoint       | Auth | Description    |
@@ -267,7 +291,7 @@ RestaurantMenu (uuid)
 
 ## Real-Time (Socket.IO)
 
-- **Server** (`server/src/lib/socket.ts`): Authenticates via JWT in handshake, tracks user-socket mapping (`Map<userId, Set<socketId>>`), provides `emitToUser()` and `emitToAll()` helpers
+- **Server** (`server/src/lib/socket.ts`): Authenticates via JWT in handshake, tracks user-socket mapping (`Map<userId, Set<socketId>>`), provides `emitToUser()`, `emitToAll()`, and `getActiveSocketCount()` helpers
 - **Client** (`client/src/hooks/useSocket.ts`): Connects on auth, listens for `"notification"` events, plays 2-tone chime via Web Audio API
 - **Events**: `notification` (server -> client when admin sends notifications)
 
@@ -301,10 +325,11 @@ RestaurantMenu (uuid)
 
 ```env
 # Required
-DATABASE_URL=postgresql://postgres:postgres@localhost:5432/foodorder?schema=public
+DATABASE_URL=postgresql://user:pass@host:5432/foodorder?schema=public  # supports Supabase pooler format
+DIRECT_URL=postgresql://user:pass@host:5432/foodorder?schema=public    # direct connection for migrations
 JWT_SECRET=your-super-secret-jwt-key-change-this
 PORT=8001
-CLIENT_URL=http://localhost:8000
+CLIENT_URL=http://localhost:3000,http://localhost:8000  # comma-separated, multiple origins supported
 
 # Optional - Email (features fail silently without these)
 SMTP_HOST=smtp.gmail.com
@@ -322,6 +347,7 @@ NODE_ENV=development
 # Client-side
 NEXT_PUBLIC_API_URL=/api
 NEXT_PUBLIC_UPLOADS_URL=
+BACKEND_URL=http://localhost:8001  # used by next.config.js for API rewrites
 ```
 
 ---
@@ -375,18 +401,32 @@ docker-compose up --build
 
 ---
 
+## Payment Flow
+
+1. **Admin** creates a session (optionally with `deliveryFee`)
+2. **Admin** uploads InstaPay QR code via `PUT /api/settings/instapay`
+3. **User** places order, then submits payment via `POST /api/orders/:id/pay`:
+   - `paymentMethod`: `INSTAPAY` (requires screenshot upload) or `CASH`
+   - `paidAmount`: amount paid
+   - Order status moves from `UNPAID` -> `PENDING`
+4. **Admin** reviews and confirms via `PUT /api/orders/:id/payment` -> status becomes `PAID`
+
+---
+
 ## Key Architecture Decisions
 
 1. **Monorepo** with `/client` and `/server` - shared root scripts
 2. **Next.js rewrites** proxy `/api/*` and `/socket.io/*` to backend (no CORS needed in dev)
 3. **React Context** for state (lightweight, no external library)
 4. **JWT in localStorage** with Bearer header pattern
-5. **Prisma** for type-safe DB queries with PostgreSQL
+5. **Prisma** for type-safe DB queries with PostgreSQL (supports Supabase)
 6. **Disk storage** for uploads (not cloud), served as static files
 7. **Socket.IO** for real-time notifications with in-memory user mapping
 8. **Nodemailer SMTP** for emails (Gmail by default)
 9. **One order per user per session** (unique constraint)
 10. **One vote per user per poll** (unique constraint)
+11. **Multi-origin CORS** via comma-separated `CLIENT_URL` env var
+12. **Global + session polls** - polls can exist independently or tied to a session
 
 ---
 
@@ -430,4 +470,4 @@ The seed script (`server/prisma/seed.ts`) creates test users and sample data for
 - **Storage**: `server/uploads/` directory
 - **Naming**: `{timestamp}-{random}.{ext}`
 - **Served at**: `/uploads/<filename>` (static files)
-- **Used for**: User photos, menu item images, restaurant menu images
+- **Used for**: User photos, menu item images, restaurant menu images, payment screenshots, InstaPay QR code
