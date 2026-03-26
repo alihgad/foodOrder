@@ -11,23 +11,55 @@ const transporter = nodemailer.createTransport({
   },
 });
 
-const baseStyle = `
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  max-width: 480px;
-  margin: 0 auto;
-  padding: 40px 24px;
-`;
-
-const buttonStyle = `
-  display: inline-block;
-  background: #ea580c;
-  color: #ffffff;
-  padding: 12px 32px;
-  border-radius: 12px;
-  text-decoration: none;
-  font-weight: 600;
-  font-size: 14px;
-`;
+function emailLayout(content: string) {
+  return `
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+</head>
+<body style="margin: 0; padding: 0; background-color: #fafaf9; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color: #fafaf9; padding: 40px 0;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="480" cellpadding="0" cellspacing="0" style="max-width: 480px; width: 100%;">
+          <!-- Logo -->
+          <tr>
+            <td align="center" style="padding-bottom: 32px;">
+              <table role="presentation" cellpadding="0" cellspacing="0">
+                <tr>
+                  <td style="background: linear-gradient(135deg, #ea580c, #f97316); border-radius: 14px; padding: 10px 12px;">
+                    <span style="font-size: 20px; font-weight: 700; color: #ffffff; text-decoration: none;">FO</span>
+                  </td>
+                  <td style="padding-left: 10px; font-size: 20px; font-weight: 700; color: #1c1917;">
+                    Food<span style="color: #ea580c;">Order</span>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <!-- Card -->
+          <tr>
+            <td style="background-color: #ffffff; border-radius: 16px; border: 1px solid #e7e5e4; padding: 40px 32px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
+              ${content}
+            </td>
+          </tr>
+          <!-- Footer -->
+          <tr>
+            <td align="center" style="padding-top: 24px;">
+              <p style="margin: 0; font-size: 12px; color: #a8a29e; line-height: 1.5;">
+                FoodOrder &mdash; Team food ordering made easy
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+}
 
 export async function sendVerificationEmail(
   email: string,
@@ -36,24 +68,35 @@ export async function sendVerificationEmail(
 ) {
   const url = `${config.clientUrls[0]}/verify-email?token=${token}`;
 
-  let info = await transporter.sendMail({
+  const content = `
+    <h1 style="margin: 0 0 8px; font-size: 22px; font-weight: 700; color: #1c1917;">Welcome, ${name}!</h1>
+    <p style="margin: 0 0 24px; font-size: 15px; color: #57534e; line-height: 1.6;">
+      Thanks for joining FoodOrder. Verify your email to start ordering with your team.
+    </p>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+      <tr>
+        <td align="center" style="padding: 8px 0 24px;">
+          <a href="${url}" style="display: inline-block; background-color: #ea580c; color: #ffffff; padding: 14px 36px; border-radius: 12px; text-decoration: none; font-weight: 600; font-size: 15px;">
+            Verify Email Address
+          </a>
+        </td>
+      </tr>
+    </table>
+    <div style="border-top: 1px solid #f5f5f4; padding-top: 20px;">
+      <p style="margin: 0 0 8px; font-size: 13px; color: #a8a29e;">
+        This link expires in 24 hours. If you didn't create an account, you can safely ignore this email.
+      </p>
+      <p style="margin: 0; font-size: 12px; color: #d6d3d1; word-break: break-all;">
+        ${url}
+      </p>
+    </div>
+  `;
+
+  const info = await transporter.sendMail({
     from: config.smtp.from,
     to: email,
     subject: "Verify your email — FoodOrder",
-    html: `
-      <div style="${baseStyle}">
-        <h2 style="color: #1c1917; margin-bottom: 8px;">Hey ${name}!</h2>
-        <p style="color: #78716c; line-height: 1.6;">
-          Thanks for signing up. Please verify your email address to get started.
-        </p>
-        <div style="margin: 32px 0; text-align: center;">
-          <a href="${url}" style="${buttonStyle}">Verify Email</a>
-        </div>
-        <p style="color: #a8a29e; font-size: 13px;">
-          This link expires in 24 hours. If you didn't create an account, you can safely ignore this email.
-        </p>
-      </div>
-    `,
+    html: emailLayout(content),
   });
 
   console.log("Message sent: %s", info.messageId);
@@ -66,23 +109,34 @@ export async function sendPasswordResetEmail(
 ) {
   const url = `${config.clientUrls[0]}/reset-password?token=${token}`;
 
+  const content = `
+    <h1 style="margin: 0 0 8px; font-size: 22px; font-weight: 700; color: #1c1917;">Reset Your Password</h1>
+    <p style="margin: 0 0 24px; font-size: 15px; color: #57534e; line-height: 1.6;">
+      Hi ${name}, we received a request to reset your password. Click the button below to choose a new one.
+    </p>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+      <tr>
+        <td align="center" style="padding: 8px 0 24px;">
+          <a href="${url}" style="display: inline-block; background-color: #ea580c; color: #ffffff; padding: 14px 36px; border-radius: 12px; text-decoration: none; font-weight: 600; font-size: 15px;">
+            Reset Password
+          </a>
+        </td>
+      </tr>
+    </table>
+    <div style="border-top: 1px solid #f5f5f4; padding-top: 20px;">
+      <p style="margin: 0 0 8px; font-size: 13px; color: #a8a29e;">
+        This link expires in 1 hour. If you didn't request this, your account is safe and you can ignore this email.
+      </p>
+      <p style="margin: 0; font-size: 12px; color: #d6d3d1; word-break: break-all;">
+        ${url}
+      </p>
+    </div>
+  `;
+
   await transporter.sendMail({
     from: config.smtp.from,
     to: email,
     subject: "Reset your password — FoodOrder",
-    html: `
-      <div style="${baseStyle}">
-        <h2 style="color: #1c1917; margin-bottom: 8px;">Password Reset</h2>
-        <p style="color: #78716c; line-height: 1.6;">
-          Hi ${name}, we received a request to reset your password. Click the button below to choose a new one.
-        </p>
-        <div style="margin: 32px 0; text-align: center;">
-          <a href="${url}" style="${buttonStyle}">Reset Password</a>
-        </div>
-        <p style="color: #a8a29e; font-size: 13px;">
-          This link expires in 1 hour. If you didn't request this, you can safely ignore this email.
-        </p>
-      </div>
-    `,
+    html: emailLayout(content),
   });
 }

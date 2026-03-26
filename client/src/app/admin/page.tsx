@@ -10,11 +10,14 @@ import {
   TrendingUp,
   Plus,
   ArrowRight,
+  BookOpen,
   Clock,
   Ban,
   ShieldCheck,
   Trash2,
   MoreVertical,
+  CreditCard,
+  Upload,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/context/ToastContext";
@@ -30,15 +33,34 @@ export default function AdminPage() {
   const [loading, setLoading] = useState(true);
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  const [settings, setSettings] = useState<any>(null);
+  const [uploadingQr, setUploadingQr] = useState(false);
 
   const fetchData = () => {
-    Promise.all([api.getUsers(), api.getSessions()])
-      .then(([u, s]) => {
+    Promise.all([api.getUsers(), api.getSessions(), api.getSettings()])
+      .then(([u, s, st]) => {
         setUsers(u.users);
         setSessions(s.sessions);
+        setSettings(st.settings);
       })
       .catch(() => {})
       .finally(() => setLoading(false));
+  };
+
+  const handleQrUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingQr(true);
+    try {
+      const formData = new FormData();
+      formData.append("instapayQr", file);
+      const { settings: updated } = await api.updateInstapayQr(formData);
+      setSettings(updated);
+      toast("InstaPay QR updated!");
+    } catch (err: any) {
+      toast(err.message, "error");
+    }
+    setUploadingQr(false);
   };
 
   useEffect(() => {
@@ -109,10 +131,16 @@ export default function AdminPage() {
           <h1 className="text-2xl font-bold text-stone-900">Admin Dashboard</h1>
           <p className="mt-1 text-sm text-stone-500">Manage sessions, users, and orders</p>
         </div>
-        <Link href="/admin/sessions/new" className="btn-primary">
-          <Plus className="h-4 w-4" />
-          New Session
-        </Link>
+        <div className="flex items-center gap-2">
+          <Link href="/admin/menu-groups" className="btn-secondary">
+            <BookOpen className="h-4 w-4" />
+            Menu Groups
+          </Link>
+          <Link href="/admin/sessions/new" className="btn-primary">
+            <Plus className="h-4 w-4" />
+            New Session
+          </Link>
+        </div>
       </div>
 
       {/* Stats */}
@@ -251,6 +279,41 @@ export default function AdminPage() {
                 )}
               </div>
             ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Payment Settings */}
+      <div className="mt-10">
+        <h2 className="text-lg font-semibold text-stone-900 mb-4 flex items-center gap-2">
+          <CreditCard className="h-5 w-5 text-brand-600" />
+          Payment Settings
+        </h2>
+        <div className="rounded-2xl border border-stone-200 bg-white p-6">
+          <h3 className="font-medium text-stone-900 mb-3">InstaPay QR Code</h3>
+          <p className="text-sm text-stone-500 mb-4">Upload your InstaPay QR code so users can scan and pay.</p>
+          <div className="flex items-start gap-6">
+            {settings?.instapayQr ? (
+              <img
+                src={getImageUrl(settings.instapayQr)!}
+                alt="InstaPay QR"
+                className="h-48 w-48 rounded-xl border border-stone-200 object-contain bg-white"
+              />
+            ) : (
+              <div className="flex h-48 w-48 items-center justify-center rounded-xl border-2 border-dashed border-stone-300 bg-stone-50">
+                <p className="text-sm text-stone-400 text-center px-4">No QR uploaded</p>
+              </div>
+            )}
+            <div>
+              <label className={cn("btn-secondary text-sm cursor-pointer inline-flex", uploadingQr && "opacity-50 pointer-events-none")}>
+                <Upload className="h-4 w-4" />
+                {uploadingQr ? "Uploading..." : settings?.instapayQr ? "Change QR" : "Upload QR"}
+                <input type="file" accept="image/*" onChange={handleQrUpload} className="hidden" />
+              </label>
+              {settings?.instapayQr && (
+                <p className="mt-2 text-xs text-emerald-600 font-medium">QR code is active</p>
+              )}
+            </div>
           </div>
         </div>
       </div>

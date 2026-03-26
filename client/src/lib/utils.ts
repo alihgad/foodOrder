@@ -5,7 +5,7 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 export function formatDate(date: string) {
-  return new Intl.DateTimeFormat("en-US", {
+  return new Intl.DateTimeFormat("ar-EG", {
     month: "short",
     day: "numeric",
     hour: "numeric",
@@ -14,9 +14,9 @@ export function formatDate(date: string) {
 }
 
 export function formatCurrency(amount: number) {
-  return new Intl.NumberFormat("en-US", {
+  return new Intl.NumberFormat("ar-EG", {
     style: "currency",
-    currency: "USD",
+    currency: "EGP",
   }).format(amount);
 }
 

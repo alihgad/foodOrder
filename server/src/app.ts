@@ -11,12 +11,19 @@ import orderRoutes from "./routes/orders";
 import menuGroupRoutes from "./routes/menu-groups";
 import notificationRoutes from "./routes/notifications";
 import restaurantMenuRoutes from "./routes/restaurant-menus";
+import settingsRoutes from "./routes/settings";
+
 
 const app = express();
 
 app.use(
   cors({
-    origin: config.clientUrls,
+    origin(origin, callback) {
+      if (config.isAllowedOrigin(origin) || origin === "http://localhost:3000") {
+        return callback(null, true);
+      }
+      return callback(new Error(`Origin not allowed by CORS: ${origin}`));
+    },
     credentials: true,
   })
 );
@@ -31,6 +38,7 @@ app.use("/api", orderRoutes);
 app.use("/api/menu-groups", menuGroupRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/restaurant-menus", restaurantMenuRoutes);
+app.use("/api/settings", settingsRoutes);
 
 app.get("/api/health", (_req, res) => {
   res.json({ status: "ok" });

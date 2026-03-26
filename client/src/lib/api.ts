@@ -153,10 +153,20 @@ class ApiClient {
   }
 
   // Polls
-  createPoll(sessionId: string, data: { question: string; options: string[] }) {
-    return this.request<{ poll: any }>(`/sessions/${sessionId}/polls`, {
+  getPolls() {
+    return this.request<{ polls: any[] }>("/polls");
+  }
+
+  createPoll(data: { question: string; options: string[] }) {
+    return this.request<{ poll: any }>("/polls", {
       method: "POST",
       body: JSON.stringify(data),
+    });
+  }
+
+  deletePoll(pollId: string) {
+    return this.request<{ success: boolean }>(`/polls/${pollId}`, {
+      method: "DELETE",
     });
   }
 
@@ -253,6 +263,33 @@ class ApiClient {
 
   getOrderSummary(sessionId: string) {
     return this.request<{ summary: any }>(`/sessions/${sessionId}/summary`);
+  }
+
+  // Settings
+  getSettings() {
+    return this.request<{ settings: any }>("/settings");
+  }
+
+  updateInstapayQr(formData: FormData) {
+    return this.request<{ settings: any }>("/settings/instapay", {
+      method: "PUT",
+      body: formData,
+    });
+  }
+
+  // Payments
+  submitPayment(orderId: string, formData: FormData) {
+    return this.request<{ order: any }>(`/orders/${orderId}/pay`, {
+      method: "POST",
+      body: formData,
+    });
+  }
+
+  confirmPayment(orderId: string, data: { status: string; paidAmount?: number; paymentMethod?: string }) {
+    return this.request<{ order: any }>(`/orders/${orderId}/payment`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
   }
 
   // Restaurant Menus

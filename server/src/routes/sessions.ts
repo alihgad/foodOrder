@@ -1,7 +1,7 @@
 import { Router, Response } from "express";
 import prisma from "../lib/prisma";
 import { authenticate, requireAdmin, AuthRequest } from "../middleware/auth";
-import { emitToUser } from "../lib/socket";
+import { emitToUser, getActiveSocketCount } from "../lib/socket";
 
 const router = Router();
 
@@ -59,6 +59,10 @@ router.get("/:id", authenticate, async (req: AuthRequest, res: Response) => {
         menuGroup: {
           include: {
             items: { orderBy: { category: "asc" } },
+            requests: {
+              include: { user: { select: { id: true, name: true, photo: true } } },
+              orderBy: { createdAt: "desc" },
+            },
           },
         },
         polls: {
@@ -94,12 +98,15 @@ router.get("/:id", authenticate, async (req: AuthRequest, res: Response) => {
 
 router.put("/:id", authenticate, requireAdmin, async (req: AuthRequest, res: Response) => {
   try {
-    const { title, description, status, menuGroupId } = req.body;
+    const { title, description, status, menuGroupId, deliveryFee } = req.body;
     const data: Record<string, unknown> = {};
     if (title) data.title = title;
     if (description !== undefined) data.description = description;
     if (status) data.status = status;
     if (menuGroupId !== undefined) data.menuGroupId = menuGroupId || null;
+    if (deliveryFee !== undefined) data.deliveryFee = deliveryFee !== null ? parseFloat(deliveryFee) : null;
+
+    const oldSession = await prisma.foodSession.findUnique({ where: { id: req.params.id as string } });
 
     const session = await prisma.foodSession.update({
       where: { id: req.params.id as string },
@@ -109,6 +116,31 @@ router.put("/:id", authenticate, requireAdmin, async (req: AuthRequest, res: Res
         menuGroup: { select: { id: true, name: true } },
       },
     });
+
+    // Notify users when delivery fee is set/changed
+    if (deliveryFee !== undefined && deliveryFee !== null && oldSession && oldSession.deliveryFee !== parseFloat(deliveryFee)) {
+      const users = await prisma.user.findMany({
+        where: { id: { not: req.user!.id } },
+        select: { id: true },
+      });
+      const feeAmount = parseFloat(deliveryFee).toFixed(2);
+      const notifData = users.map((u: { id: string }) => ({
+        userId: u.id,
+        type: "DELIVERY_FEE",
+        title: "Delivery Fee Added",
+        message: `A delivery fee of ${feeAmount} EGP has been added to session: ${session.title}`,
+        sessionId: session.id,
+      }));
+      await prisma.notification.createMany({ data: notifData });
+      for (const u of users) {
+        emitToUser(u.id, "notification", {
+          type: "DELIVERY_FEE",
+          title: "Delivery Fee Added",
+          message: `A delivery fee of ${feeAmount} EGP has been added to session: ${session.title}`,
+          sessionId: session.id,
+        });
+      }
+    }
 
     res.json({ session });
   } catch (err) {
@@ -144,7 +176,7 @@ router.post("/:id/notify", authenticate, requireAdmin, async (req: AuthRequest, 
 
     const message = req.body.message || `Time to order food! Session: ${session.title}`;
 
-    const notifData = users.map((u) => ({
+    const notifData = users.map((u: { id: string }) => ({
       userId: u.id,
       type: "FOOD_TIME",
       title: "It's Food Time!",
@@ -154,8 +186,13 @@ router.post("/:id/notify", authenticate, requireAdmin, async (req: AuthRequest, 
 
     await prisma.notification.createMany({ data: notifData });
 
+    let liveDelivered = 0;
+    const offlineUsers: string[] = [];
     for (const u of users) {
-      emitToUser(u.id, "notification", {
+      if (getActiveSocketCount(u.id) === 0) {
+        offlineUsers.push(u.id);
+      }
+      liveDelivered += emitToUser(u.id, "notification", {
         type: "FOOD_TIME",
         title: "It's Food Time!",
         message,
@@ -163,7 +200,7 @@ router.post("/:id/notify", authenticate, requireAdmin, async (req: AuthRequest, 
       });
     }
 
-    res.json({ success: true, notified: users.length });
+    res.json({ success: true, notified: users.length, liveDelivered, offlineUsers });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Failed to send notifications" });

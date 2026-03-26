@@ -1,39 +1,58 @@
 "use client";
 
-import { useEffect, useRef, useCallback } from "react";
+import { useEffect, useRef } from "react";
 import { io, Socket } from "socket.io-client";
 
-export function useSocket(onNotification?: (data: any) => void) {
+export function useSocket(userId?: string, onNotification?: (data: any) => void) {
   const socketRef = useRef<Socket | null>(null);
   const callbackRef = useRef(onNotification);
   callbackRef.current = onNotification;
 
   useEffect(() => {
     const token = localStorage.getItem("token");
-    if (!token) return;
+    if (!token || !userId) {
+      socketRef.current?.disconnect();
+      socketRef.current = null;
+      return;
+    }
 
-    // Connect through same origin — Next.js rewrites /socket.io/* to the server
-    const url = process.env.NEXT_PUBLIC_SOCKET_URL || window.location.origin;
-    const socket = io(url, {
+    socketRef.current?.disconnect();
+
+    const socketUrl = process.env.NEXT_PUBLIC_SOCKET_URL;
+    const socketOptions = {
       auth: { token },
-      transports: ["websocket", "polling"],
-    });
+      path: "/socket.io",
+      transports: ["polling", "websocket"] as ("polling" | "websocket")[],
+      withCredentials: true,
+      reconnection: true,
+    };
+    const socket = socketUrl ? io(socketUrl, socketOptions) : io(socketOptions);
 
     socketRef.current = socket;
+
+    socket.on("connect", () => {
+      console.log(`[socket-client] connected user=${userId} socket=${socket.id}`);
+    });
 
     socket.on("notification", (data: any) => {
       callbackRef.current?.(data);
     });
 
     socket.on("connect_error", (err) => {
-      console.warn("Socket connection error:", err.message);
+      console.warn(`[socket-client] connect_error user=${userId} message=${err.message}`);
+    });
+
+    socket.on("disconnect", (reason) => {
+      console.log(`[socket-client] disconnected user=${userId} socket=${socket.id ?? "unknown"} reason=${reason}`);
     });
 
     return () => {
       socket.disconnect();
-      socketRef.current = null;
+      if (socketRef.current === socket) {
+        socketRef.current = null;
+      }
     };
-  }, []);
+  }, [userId]);
 
   return socketRef;
 }

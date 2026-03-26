@@ -3,8 +3,9 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 enum Role {
@@ -32,6 +33,17 @@ enum RequestStatus {
   PENDING
   APPROVED
   REJECTED
+}
+
+enum PaymentStatus {
+  UNPAID
+  PENDING
+  PAID
+}
+
+enum PaymentMethod {
+  INSTAPAY
+  CASH
 }
 
 model User {
@@ -124,6 +136,7 @@ model FoodSession {
   title       String
   description String?
   status      SessionStatus @default(ACTIVE)
+  deliveryFee Float?
   createdById String
   createdBy   User          @relation(fields: [createdById], references: [id])
   menuGroupId String?
@@ -136,12 +149,12 @@ model FoodSession {
 }
 
 model Poll {
-  id        String      @id @default(uuid())
-  sessionId String
-  session   FoodSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  id        String       @id @default(uuid())
+  sessionId String?
+  session   FoodSession? @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   question  String
-  status    PollStatus  @default(OPEN)
-  createdAt DateTime    @default(now())
+  status    PollStatus   @default(OPEN)
+  createdAt DateTime     @default(now())
 
   options PollOption[]
   votes   PollVote[]
@@ -170,14 +183,18 @@ model PollVote {
 }
 
 model Order {
-  id        String      @id @default(uuid())
-  sessionId String
-  session   FoodSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
-  userId    String
-  user      User        @relation(fields: [userId], references: [id])
-  notes     String?
-  createdAt DateTime    @default(now())
-  updatedAt DateTime    @updatedAt
+  id                String         @id @default(uuid())
+  sessionId         String
+  session           FoodSession    @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  userId            String
+  user              User           @relation(fields: [userId], references: [id])
+  notes             String?
+  paymentStatus     PaymentStatus  @default(UNPAID)
+  paymentMethod     PaymentMethod?
+  paidAmount        Float?
+  paymentScreenshot String?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
 
   items OrderItem[]
 
@@ -192,6 +209,12 @@ model OrderItem {
   menuItem   MenuItem @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
   quantity   Int      @default(1)
   notes      String?
+}
+
+model AppSettings {
+  id         String   @id @default("default")
+  instapayQr String?
+  updatedAt  DateTime @updatedAt
 }
 
 model Notification {

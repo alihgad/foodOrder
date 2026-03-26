@@ -2,6 +2,9 @@ node_modules/
 dist/
 .next/
 .env
+.env.local
+server/.env
+client/.env.local
 *.log
 uploads/*
 !uploads/.gitkeep

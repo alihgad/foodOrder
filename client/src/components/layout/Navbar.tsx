@@ -14,6 +14,7 @@ import {
   BookOpen,
   Menu,
   X,
+  Vote,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { api, getImageUrl } from "@/lib/api";
@@ -49,7 +50,7 @@ export default function Navbar() {
     ]);
   }, []);
 
-  useSocket(user ? handleSocketNotification : undefined);
+  useSocket(user?.id, handleSocketNotification);
 
   const handleLogout = () => {
     logout();
@@ -69,6 +70,7 @@ export default function Navbar() {
   const navLinks = [
     { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
     { href: "/sessions", label: "Sessions", icon: UtensilsCrossed },
+    { href: "/polls", label: "Polls", icon: Vote },
     { href: "/menus", label: "Menus", icon: BookOpen },
     ...(isAdmin ? [{ href: "/admin", label: "Admin", icon: Shield }] : []),
   ];

@@ -1,11 +1,9 @@
 import dotenv from "dotenv";
-dotenv.config({
-  path: "./server/.env",
-});
+import path from "path";
 
-dotenv.config({
-  path: "./.env",
-});
+// Works whether CWD is repo root (dev) or server/ (prod)
+dotenv.config({ path: path.resolve(__dirname, "../../.env") });
+dotenv.config({ path: path.resolve(process.cwd(), ".env") });
 
 const nodeEnv = process.env.NODE_ENV || "development";
 const isProduction = nodeEnv === "production";
@@ -27,9 +25,33 @@ const jwtSecret = isProduction
   ? requireEnv("JWT_SECRET")
   : (process.env.JWT_SECRET || "dev-secret-change-in-production");
 
+function parseClientUrls(value: string | undefined): string[] {
+  return (value || "http://localhost:8000,http://localhost:3000")
+    .split(",")
+    .map((url) => url.trim().replace(/^['"]|['"]$/g, ""))
+    .filter(Boolean);
+}
 
-  console.log(process.env );
-  
+function isLocalDevOrigin(origin: string): boolean {
+  try {
+    const { hostname } = new URL(origin);    
+    return hostname === "localhost" || hostname === "127.0.0.1";
+  } catch {
+    return false;
+  }
+}
+
+function isAllowedOrigin(
+  origin: string | undefined,
+  allowedOrigins: string[],
+  allowLocalDevOrigins: boolean
+): boolean {
+  if (!origin) return true;
+  if (allowLocalDevOrigins && isLocalDevOrigin(origin)) return true;
+  return allowedOrigins.includes(origin);
+}
+
+const clientUrls = parseClientUrls(process.env.CLIENT_URL);
 
 if (!process.env.SMTP_USER || !process.env.SMTP_PASS) {
   console.warn("Warning: SMTP_USER or SMTP_PASS not set — email sending will fail");
@@ -37,10 +59,13 @@ if (!process.env.SMTP_USER || !process.env.SMTP_PASS) {
 
 export const config = {
   nodeEnv,
+  isProduction,
   port: parsePort(process.env.PORT, 8001),
   jwtSecret,
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || "7d",
-  clientUrls: (process.env.CLIENT_URL || "http://localhost:8000").split(",").map((u) => u.trim()),
+  clientUrls,
+  isAllowedOrigin: (origin: string | undefined) =>
+    isAllowedOrigin(origin, clientUrls, !isProduction),
   uploadsDir: process.env.UPLOADS_DIR || "uploads",
   smtp: {
     host: process.env.SMTP_HOST || "smtp.gmail.com",

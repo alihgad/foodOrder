@@ -1,6 +1,7 @@
 import { Router, Response } from "express";
 import prisma from "../lib/prisma";
 import { authenticate, requireAdmin, AuthRequest } from "../middleware/auth";
+import { upload } from "../middleware/upload";
 
 const router = Router();
 
@@ -152,6 +153,85 @@ router.get(
     } catch (err) {
       console.error(err);
       res.status(500).json({ error: "Failed to fetch summary" });
+    }
+  }
+);
+
+// User submits payment (instapay with screenshot, or cash)
+router.post(
+  "/orders/:id/pay",
+  authenticate,
+  upload.single("screenshot"),
+  async (req: AuthRequest, res: Response) => {
+    try {
+      const order = await prisma.order.findUnique({
+        where: { id: req.params.id as string },
+      });
+      if (!order || order.userId !== req.user!.id) {
+        res.status(404).json({ error: "Order not found" });
+        return;
+      }
+
+      const { method, amount } = req.body;
+      if (!method || !["INSTAPAY", "CASH"].includes(method)) {
+        res.status(400).json({ error: "method must be INSTAPAY or CASH" });
+        return;
+      }
+
+      const data: Record<string, unknown> = {
+        paymentMethod: method,
+        paymentStatus: "PENDING",
+        paidAmount: amount ? parseFloat(amount) : null,
+      };
+
+      if (method === "INSTAPAY" && req.file) {
+        data.paymentScreenshot = `/uploads/${req.file.filename}`;
+      }
+
+      const updated = await prisma.order.update({
+        where: { id: order.id },
+        data,
+        include: { user: { select: { id: true, name: true } } },
+      });
+
+      res.json({ order: updated });
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ error: "Failed to submit payment" });
+    }
+  }
+);
+
+// Admin confirms/updates payment
+router.put(
+  "/orders/:id/payment",
+  authenticate,
+  requireAdmin,
+  async (req: AuthRequest, res: Response) => {
+    try {
+      const { status, paidAmount } = req.body;
+      if (!status || !["PAID", "UNPAID"].includes(status)) {
+        res.status(400).json({ error: "status must be PAID or UNPAID" });
+        return;
+      }
+
+      const data: Record<string, unknown> = { paymentStatus: status };
+      if (paidAmount !== undefined) data.paidAmount = parseFloat(paidAmount);
+      if (req.body.paymentMethod) data.paymentMethod = req.body.paymentMethod;
+
+      const order = await prisma.order.update({
+        where: { id: req.params.id as string },
+        data,
+        include: {
+          user: { select: { id: true, name: true, photo: true } },
+          items: { include: { menuItem: true } },
+        },
+      });
+
+      res.json({ order });
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ error: "Failed to update payment" });
     }
   }
 );
