@@ -200,13 +200,13 @@ export default function Navbar() {
               >
                 <Bell className="h-5 w-5" />
                 {unreadCount > 0 && (
-                  <span className="absolute -right-0.5 -top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white">
+                  <span className={cn("absolute -top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white", lang === "ar" ? "-left-0.5" : "-right-0.5")}>
                     {unreadCount > 9 ? "9+" : unreadCount}
                   </span>
                 )}
               </button>
               {showNotifications && (
-                <div className="absolute right-0 top-full mt-2 w-80 rounded-xl border border-stone-200 bg-white shadow-xl animate-scale-in">
+                <div className={cn("absolute top-full mt-2 w-80 rounded-xl border border-stone-200 bg-white shadow-xl animate-scale-in", lang === "ar" ? "left-0" : "right-0")}>
                   <div className="flex items-center justify-between border-b border-stone-100 px-4 py-3">
                     <h3 className="font-semibold text-stone-900">
                       {t.nav.notifications}
@@ -276,7 +276,7 @@ export default function Navbar() {
                 <ChevronDown className="hidden h-4 w-4 text-stone-400 sm:block" />
               </button>
               {showUserMenu && (
-                <div className="absolute right-0 top-full mt-2 w-56 rounded-xl border border-stone-200 bg-white shadow-xl animate-scale-in">
+                <div className={cn("absolute top-full mt-2 w-56 rounded-xl border border-stone-200 bg-white shadow-xl animate-scale-in", lang === "ar" ? "left-0" : "right-0")}>
                   <div className="border-b border-stone-100 px-4 py-3">
                     <p className="truncate font-semibold text-stone-900">
                       {user.name}
