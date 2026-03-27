@@ -346,5 +346,13 @@ export const api = new ApiClient();
 export const getImageUrl = (path: string | null) => {
   if (!path) return null;
   const base = process.env.NEXT_PUBLIC_UPLOADS_URL || "";
-  return `${base}${path}`;
+  
+  const cleanBase = base.endsWith("/") ? base.slice(0, -1) : base;
+  let cleanPath = path.startsWith("/") ? path.slice(1) : path;
+  
+  if (cleanBase.endsWith("uploads") && cleanPath.startsWith("uploads/")) {
+    cleanPath = cleanPath.replace(/^uploads\//, "");
+  }
+  
+  return cleanBase ? `${cleanBase}/${cleanPath}` : `/${cleanPath}`;
 };
