@@ -166,6 +166,13 @@ class ApiClient {
     );
   }
 
+  broadcastNotification(message?: string, title?: string) {
+    return this.request<{ success: boolean; notified: number }>(
+      "/notifications/broadcast",
+      { method: "POST", body: JSON.stringify({ message, title }) }
+    );
+  }
+
   // Polls
   getPolls() {
     return this.request<{ polls: Poll[] }>("/polls");

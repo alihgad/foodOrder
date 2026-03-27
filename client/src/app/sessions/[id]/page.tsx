@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
+import { useLanguage } from "@/context/LanguageContext";
 import { useToast } from "@/context/ToastContext";
 import { api, getImageUrl } from "@/lib/api";
 import type { FoodSession, MenuItem, MenuItemRequest, Order } from "@/lib/types";
@@ -38,6 +39,7 @@ interface CartItem {
 export default function SessionDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const { user, loading: authLoading, isAdmin } = useAuth();
+  const { lang, t } = useLanguage();
   const { toast } = useToast();
   const router = useRouter();
   const [session, setSession] = useState<FoodSession | null>(null);
@@ -98,7 +100,7 @@ export default function SessionDetailPage({ params }: { params: Promise<{ id: st
         setOrderNotes(existing.notes || "");
       }
     } catch {
-      toast("Session not found", "error");
+      toast(lang === "ar" ? "الجلسة غير موجودة" : "Session not found", "error");
       router.push("/sessions");
     }
     setLoading(false);
@@ -146,7 +148,7 @@ export default function SessionDetailPage({ params }: { params: Promise<{ id: st
         })),
         notes: orderNotes || undefined,
       });
-      toast(myOrder ? "Order updated!" : "Order placed!");
+      toast(myOrder ? (lang === "ar" ? "تم تحديث الطلب" : "Order updated!") : (lang === "ar" ? "تم إرسال الطلب" : "Order placed!"));
       fetchSession();
     } catch (err: any) {
       toast(err.message, "error");
@@ -165,7 +167,7 @@ export default function SessionDetailPage({ params }: { params: Promise<{ id: st
         price: requestPrice ? parseFloat(requestPrice) : undefined,
         category: requestCategory.trim() || undefined,
       });
-      toast("Request submitted!");
+      toast(lang === "ar" ? "تم إرسال الطلب" : "Request submitted!");
       setRequestName("");
       setRequestDescription("");
       setRequestPrice("");
@@ -182,13 +184,15 @@ export default function SessionDetailPage({ params }: { params: Promise<{ id: st
     if (!session || !myOrder || !paymentScreenshot) return;
     setSubmittingPayment(true);
     try {
-      const orderTotal = cart.reduce((sum, c) => sum + c.price * c.quantity, 0) + (session.deliveryFee || 0);
+      const orderCount = session._count?.orders ?? 0;
+      const feePerPerson = orderCount > 0 ? (session.deliveryFee || 0) / orderCount : 0;
+      const orderTotal = cart.reduce((sum, c) => sum + c.price * c.quantity, 0) + feePerPerson;
       const formData = new FormData();
       formData.append("method", "INSTAPAY");
       formData.append("amount", String(orderTotal));
       formData.append("screenshot", paymentScreenshot);
       await api.submitPayment(myOrder.id, formData);
-      toast("Payment submitted! Waiting for admin confirmation.");
+      toast(lang === "ar" ? "تم إرسال إثبات الدفع وبانتظار تأكيد الإدارة." : "Payment submitted! Waiting for admin confirmation.");
       setShowPayment(false);
       clearPaymentPreview();
       fetchSession();
@@ -202,12 +206,14 @@ export default function SessionDetailPage({ params }: { params: Promise<{ id: st
     if (!session || !myOrder) return;
     setSubmittingPayment(true);
     try {
-      const orderTotal = cart.reduce((sum, c) => sum + c.price * c.quantity, 0) + (session.deliveryFee || 0);
+      const orderCount = session._count?.orders ?? 0;
+      const feePerPerson = orderCount > 0 ? (session.deliveryFee || 0) / orderCount : 0;
+      const orderTotal = cart.reduce((sum, c) => sum + c.price * c.quantity, 0) + feePerPerson;
       const formData = new FormData();
       formData.append("method", "CASH");
       formData.append("amount", String(orderTotal));
       await api.submitPayment(myOrder.id, formData);
-      toast("Cash payment request sent! Waiting for admin confirmation.");
+      toast(lang === "ar" ? "تم إرسال طلب الدفع النقدي وبانتظار تأكيد الإدارة." : "Cash payment request sent! Waiting for admin confirmation.");
       fetchSession();
     } catch (err: any) {
       toast(err.message, "error");
@@ -225,6 +231,54 @@ export default function SessionDetailPage({ params }: { params: Promise<{ id: st
 
   const totalCartPrice = cart.reduce((sum, c) => sum + c.price * c.quantity, 0);
   const menuItems = session.menuGroup?.items ?? [];
+  const text = {
+    createdBy: lang === "ar" ? "أنشأها" : "Created by",
+    manage: lang === "ar" ? "إدارة" : "Manage",
+    menu: lang === "ar" ? "القائمة" : "Menu",
+    noItemsInMenu: lang === "ar" ? "لا توجد أصناف في هذه القائمة بعد" : "No items in this menu yet",
+    menuUnavailable: lang === "ar" ? "القائمة غير متاحة بعد" : "Menu not available yet",
+    adminAddsSoon: lang === "ar" ? "سيضيف المسؤول الأصناف قريبًا" : "The admin will add items to the menu soon",
+    adminAttachSoon: lang === "ar" ? "سيقوم المسؤول بربط قائمة بهذه الجلسة قريبًا" : "The admin will attach a menu to this session soon",
+    add: lang === "ar" ? "إضافة" : "Add",
+    requestItem: lang === "ar" ? "طلب صنف" : "Request an Item",
+    newRequest: lang === "ar" ? "طلب جديد" : "New Request",
+    itemName: lang === "ar" ? "اسم الصنف *" : "Item Name *",
+    itemNamePlaceholder: lang === "ar" ? "مثال: شاورما فراخ" : "e.g. Chicken Shawarma",
+    price: lang === "ar" ? "السعر" : "Price",
+    optional: lang === "ar" ? "اختياري" : "Optional",
+    category: lang === "ar" ? "التصنيف" : "Category",
+    categoryPlaceholder: lang === "ar" ? "مثال: ساندويتشات" : "e.g. Sandwiches",
+    description: lang === "ar" ? "الوصف" : "Description",
+    descriptionPlaceholder: lang === "ar" ? "تفاصيل إضافية..." : "Optional details...",
+    submitRequest: lang === "ar" ? "إرسال الطلب" : "Submit Request",
+    yourRequests: lang === "ar" ? "طلباتك" : "Your Requests",
+    yourOrder: lang === "ar" ? "طلبك" : "Your Order",
+    yourCart: lang === "ar" ? "سلتك" : "Your Cart",
+    noItemsYet: lang === "ar" ? "لا توجد أصناف بعد" : "No items yet",
+    subtotal: lang === "ar" ? "الإجمالي الفرعي" : "Subtotal",
+    deliveryPerPerson: lang === "ar" ? "التوصيل للفرد" : "Delivery (per person)",
+    total: lang === "ar" ? "الإجمالي" : "Total",
+    specialRequests: lang === "ar" ? "ملاحظات خاصة..." : "Special requests...",
+    updateOrder: lang === "ar" ? "تحديث الطلب" : "Update Order",
+    placeOrder: lang === "ar" ? "إرسال الطلب" : "Place Order",
+    orderPlaced: lang === "ar" ? "تم إرسال الطلب" : "Order placed",
+    paid: lang === "ar" ? "تم الدفع" : "Paid",
+    via: lang === "ar" ? "عبر" : "via",
+    paymentPending: lang === "ar" ? "الدفع بانتظار التأكيد" : "Payment pending confirmation",
+    screenshotSent: lang === "ar" ? "تم إرسال الصورة" : "Screenshot sent",
+    cash: lang === "ar" ? "نقدًا" : "Cash",
+    waitingForAdmin: lang === "ar" ? "بانتظار الإدارة" : "waiting for admin",
+    payForOrder: lang === "ar" ? "ادفع طلبك" : "Pay for your order",
+    payInstapay: lang === "ar" ? "الدفع عبر إنستا باي" : "Pay via InstaPay",
+    payCash: lang === "ar" ? "الدفع نقدًا" : "Pay Cash",
+    submitting: lang === "ar" ? "جارٍ الإرسال..." : "Submitting...",
+    instapayPayment: lang === "ar" ? "دفع إنستا باي" : "InstaPay Payment",
+    scanQr: lang === "ar" ? "امسح رمز QR لإتمام الدفع" : "Scan this QR code to pay",
+    uploadScreenshot: lang === "ar" ? "ارفع صورة إثبات الدفع *" : "Upload Payment Screenshot *",
+    clickUpload: lang === "ar" ? "اضغط لرفع الصورة" : "Click to upload screenshot",
+    sending: lang === "ar" ? "جارٍ الإرسال..." : "Sending...",
+    submitPayment: lang === "ar" ? "إرسال الدفع" : "Submit Payment",
+  };
 
   const statusColors: Record<string, string> = {
     ACTIVE: "bg-blue-100 text-blue-700",
@@ -250,12 +304,12 @@ export default function SessionDetailPage({ params }: { params: Promise<{ id: st
             <p className="mt-1 text-sm text-stone-500">{session.description}</p>
           )}
           <p className="mt-1 text-xs text-stone-400">
-            Created by {session.createdBy.name} · {formatDate(session.createdAt)}
+            {text.createdBy} {session.createdBy.name} · {formatDate(session.createdAt)}
           </p>
         </div>
         {isAdmin && (
           <Link href={`/admin/sessions/${id}`} className="btn-secondary text-sm">
-            Manage
+            {text.manage}
           </Link>
         )}
       </div>
@@ -267,7 +321,7 @@ export default function SessionDetailPage({ params }: { params: Promise<{ id: st
           <div>
             <h2 className="flex items-center gap-2 text-lg font-semibold text-stone-900 mb-4">
               <UtensilsCrossed className="h-5 w-5 text-brand-600" />
-              Menu
+              {text.menu}
               {session.menuGroup && (
                 <span className="text-sm font-normal text-stone-400">
                   — {session.menuGroup.name}
@@ -279,12 +333,12 @@ export default function SessionDetailPage({ params }: { params: Promise<{ id: st
               <div className="rounded-2xl border border-dashed border-stone-300 p-12 text-center">
                 <UtensilsCrossed className="mx-auto h-10 w-10 text-stone-300" />
                 <p className="mt-3 font-medium text-stone-500">
-                  {session.menuGroup ? "No items in this menu yet" : "Menu not available yet"}
+                  {session.menuGroup ? text.noItemsInMenu : text.menuUnavailable}
                 </p>
                 <p className="mt-1 text-sm text-stone-400">
                   {session.menuGroup
-                    ? "The admin will add items to the menu soon"
-                    : "The admin will attach a menu to this session soon"}
+                    ? text.adminAddsSoon
+                    : text.adminAttachSoon}
                 </p>
               </div>
             ) : (
@@ -359,7 +413,7 @@ export default function SessionDetailPage({ params }: { params: Promise<{ id: st
                                     className="flex items-center gap-1.5 rounded-lg bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-700 hover:bg-brand-100 transition-colors"
                                   >
                                     <Plus className="h-3.5 w-3.5" />
-                                    Add
+                                    {text.add}
                                   </button>
                                 )}
                               </div>
@@ -380,36 +434,36 @@ export default function SessionDetailPage({ params }: { params: Promise<{ id: st
               <div className="flex items-center justify-between mb-4">
                 <h2 className="flex items-center gap-2 text-lg font-semibold text-stone-900">
                   <HandHelping className="h-5 w-5 text-brand-600" />
-                  Request an Item
+                  {text.requestItem}
                 </h2>
                 <button
                   onClick={() => setShowRequestForm((prev) => !prev)}
                   className="btn-secondary text-sm"
                 >
                   {showRequestForm ? <X className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
-                  {showRequestForm ? "Cancel" : "New Request"}
+                  {showRequestForm ? t.common.cancel : text.newRequest}
                 </button>
               </div>
 
               {showRequestForm && (
                 <form onSubmit={submitRequest} className="mb-4 rounded-2xl border border-brand-200 bg-brand-50/50 p-6 space-y-4">
                   <div>
-                    <label className="mb-1.5 block text-sm font-medium text-stone-700">Item Name *</label>
-                    <input value={requestName} onChange={(e) => setRequestName(e.target.value)} className="input-base" required placeholder="e.g. Chicken Shawarma" />
+                    <label className="mb-1.5 block text-sm font-medium text-stone-700">{text.itemName}</label>
+                    <input value={requestName} onChange={(e) => setRequestName(e.target.value)} className="input-base" required placeholder={text.itemNamePlaceholder} />
                   </div>
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div>
-                      <label className="mb-1.5 block text-sm font-medium text-stone-700">Price</label>
-                      <input type="number" step="0.01" min="0" value={requestPrice} onChange={(e) => setRequestPrice(e.target.value)} className="input-base" placeholder="Optional" />
+                      <label className="mb-1.5 block text-sm font-medium text-stone-700">{text.price}</label>
+                      <input type="number" step="0.01" min="0" value={requestPrice} onChange={(e) => setRequestPrice(e.target.value)} className="input-base" placeholder={text.optional} />
                     </div>
                     <div>
-                      <label className="mb-1.5 block text-sm font-medium text-stone-700">Category</label>
-                      <input value={requestCategory} onChange={(e) => setRequestCategory(e.target.value)} className="input-base" placeholder="e.g. Sandwiches" />
+                      <label className="mb-1.5 block text-sm font-medium text-stone-700">{text.category}</label>
+                      <input value={requestCategory} onChange={(e) => setRequestCategory(e.target.value)} className="input-base" placeholder={text.categoryPlaceholder} />
                     </div>
                   </div>
                   <div>
-                    <label className="mb-1.5 block text-sm font-medium text-stone-700">Description</label>
-                    <textarea value={requestDescription} onChange={(e) => setRequestDescription(e.target.value)} className="input-base resize-none" rows={2} placeholder="Optional details..." />
+                    <label className="mb-1.5 block text-sm font-medium text-stone-700">{text.description}</label>
+                    <textarea value={requestDescription} onChange={(e) => setRequestDescription(e.target.value)} className="input-base resize-none" rows={2} placeholder={text.descriptionPlaceholder} />
                   </div>
                   <button type="submit" disabled={submittingRequest} className="btn-primary text-sm">
                     {submittingRequest ? (
@@ -417,7 +471,7 @@ export default function SessionDetailPage({ params }: { params: Promise<{ id: st
                     ) : (
                       <>
                         <Send className="h-4 w-4" />
-                        Submit Request
+                        {text.submitRequest}
                       </>
                     )}
                   </button>
@@ -435,7 +489,7 @@ export default function SessionDetailPage({ params }: { params: Promise<{ id: st
                 };
                 return (
                   <div className="space-y-2">
-                    <p className="text-sm font-medium text-stone-500">Your Requests</p>
+                    <p className="text-sm font-medium text-stone-500">{text.yourRequests}</p>
                     {myRequests.map((req) => (
                       <div key={req.id} className="flex items-center justify-between rounded-xl border border-stone-200 bg-white px-4 py-3">
                         <div>
@@ -460,13 +514,13 @@ export default function SessionDetailPage({ params }: { params: Promise<{ id: st
             <div className="rounded-2xl border border-stone-200 bg-white p-6">
               <h2 className="flex items-center gap-2 font-semibold text-stone-900">
                 <ShoppingCart className="h-5 w-5 text-brand-600" />
-                {myOrder ? "Your Order" : "Your Cart"}
+                {myOrder ? text.yourOrder : text.yourCart}
               </h2>
 
               {cart.length === 0 ? (
                 <div className="mt-6 text-center py-6">
                   <ShoppingCart className="mx-auto h-10 w-10 text-stone-200" />
-                  <p className="mt-2 text-sm text-stone-400">No items yet</p>
+                  <p className="mt-2 text-sm text-stone-400">{text.noItemsYet}</p>
                 </div>
               ) : (
                 <>
@@ -503,22 +557,22 @@ export default function SessionDetailPage({ params }: { params: Promise<{ id: st
                   {totalCartPrice > 0 && (
                     <div className="mt-4 border-t border-stone-100 pt-3 space-y-1.5">
                       <div className="flex items-center justify-between text-sm">
-                        <span className="text-stone-600">Subtotal</span>
+                        <span className="text-stone-600">{text.subtotal}</span>
                         <span className="font-medium text-stone-900">{formatCurrency(totalCartPrice)}</span>
                       </div>
-                      {session.deliveryFee != null && session.deliveryFee > 0 && (
+                      {session.deliveryFee != null && session.deliveryFee > 0 && (session._count?.orders ?? 0) > 0 && (
                         <div className="flex items-center justify-between text-sm">
                           <span className="flex items-center gap-1 text-stone-500">
                             <Truck className="h-3.5 w-3.5" />
-                            Delivery (per person)
+                            {text.deliveryPerPerson}
                           </span>
-                          <span className="font-medium text-stone-900">{formatCurrency(session.deliveryFee)}</span>
+                          <span className="font-medium text-stone-900">{formatCurrency(session.deliveryFee / (session._count?.orders ?? 1))}</span>
                         </div>
                       )}
                       <div className="flex items-center justify-between pt-1.5 border-t border-stone-50">
-                        <span className="font-semibold text-stone-700">Total</span>
+                        <span className="font-semibold text-stone-700">{text.total}</span>
                         <span className="text-lg font-bold text-stone-900">
-                          {formatCurrency(totalCartPrice + (session.deliveryFee || 0))}
+                          {formatCurrency(totalCartPrice + ((session._count?.orders ?? 0) > 0 ? (session.deliveryFee || 0) / (session._count?.orders ?? 1) : 0))}
                         </span>
                       </div>
                     </div>
@@ -532,7 +586,7 @@ export default function SessionDetailPage({ params }: { params: Promise<{ id: st
                         onChange={(e) => setOrderNotes(e.target.value)}
                         className="input-base pl-10 resize-none"
                         rows={2}
-                        placeholder="Special requests..."
+                        placeholder={text.specialRequests}
                       />
                     </div>
                   </div>
@@ -548,7 +602,7 @@ export default function SessionDetailPage({ params }: { params: Promise<{ id: st
                       ) : (
                         <>
                           <Send className="h-4 w-4" />
-                          {myOrder ? "Update Order" : "Place Order"}
+                          {myOrder ? text.updateOrder : text.placeOrder}
                         </>
                       )}
                     </button>
@@ -561,7 +615,7 @@ export default function SessionDetailPage({ params }: { params: Promise<{ id: st
                   <div className="flex items-center gap-2 rounded-lg bg-emerald-50 px-3 py-2">
                     <Check className="h-4 w-4 text-emerald-600" />
                     <span className="text-xs font-medium text-emerald-700">
-                      Order placed · {formatDate(myOrder.createdAt)}
+                      {text.orderPlaced} · {formatDate(myOrder.createdAt)}
                     </span>
                   </div>
 
@@ -570,26 +624,26 @@ export default function SessionDetailPage({ params }: { params: Promise<{ id: st
                     <div className="rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-2">
                       <p className="text-sm font-medium text-emerald-700 flex items-center gap-1.5">
                         <Check className="h-4 w-4" />
-                        Paid {myOrder.paidAmount ? formatCurrency(myOrder.paidAmount) : ""} via {myOrder.paymentMethod}
+                        {text.paid} {myOrder.paidAmount ? formatCurrency(myOrder.paidAmount) : ""} {text.via} {myOrder.paymentMethod}
                       </p>
                     </div>
                   ) : myOrder.paymentStatus === "PENDING" ? (
                     <div className="rounded-lg bg-amber-50 border border-amber-200 px-3 py-2">
-                      <p className="text-sm font-medium text-amber-700">Payment pending confirmation</p>
+                      <p className="text-sm font-medium text-amber-700">{text.paymentPending}</p>
                       <p className="text-xs text-amber-600 mt-0.5">
-                        {myOrder.paymentMethod === "INSTAPAY" ? "Screenshot sent" : "Cash"} — waiting for admin
+                        {myOrder.paymentMethod === "INSTAPAY" ? text.screenshotSent : text.cash} - {text.waitingForAdmin}
                       </p>
                     </div>
                   ) : (
                     <div className="space-y-2">
-                      <p className="text-xs font-medium text-stone-500">Pay for your order</p>
+                      <p className="text-xs font-medium text-stone-500">{text.payForOrder}</p>
                       {instapayQr && (
                         <button
                           onClick={() => setShowPayment(true)}
                           className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-50 px-4 py-2.5 text-sm font-semibold text-brand-700 hover:bg-brand-100 transition-colors"
                         >
                           <CreditCard className="h-4 w-4" />
-                          Pay via InstaPay
+                          {text.payInstapay}
                         </button>
                       )}
                       <button
@@ -598,7 +652,7 @@ export default function SessionDetailPage({ params }: { params: Promise<{ id: st
                         className="flex w-full items-center justify-center gap-2 rounded-xl border border-stone-200 px-4 py-2.5 text-sm font-semibold text-stone-700 hover:bg-stone-50 transition-colors"
                       >
                         <Banknote className="h-4 w-4" />
-                        {submittingPayment ? "Submitting..." : "Pay Cash"}
+                        {submittingPayment ? text.submitting : text.payCash}
                       </button>
                     </div>
                   )}
@@ -610,23 +664,23 @@ export default function SessionDetailPage({ params }: { params: Promise<{ id: st
                 <div className="mt-4 rounded-xl border border-brand-200 bg-brand-50/50 p-4 space-y-4">
                   <h4 className="font-semibold text-stone-900 flex items-center gap-2">
                     <CreditCard className="h-4 w-4 text-brand-600" />
-                    InstaPay Payment
+                    {text.instapayPayment}
                   </h4>
                   {instapayQr && (
                     <div className="text-center">
-                      <p className="text-sm text-stone-600 mb-2">Scan this QR code to pay</p>
+                      <p className="text-sm text-stone-600 mb-2">{text.scanQr}</p>
                       <img src={getImageUrl(instapayQr)!} alt="InstaPay QR" className="mx-auto h-48 w-48 rounded-xl border border-stone-200 bg-white object-contain" />
                     </div>
                   )}
                   <div>
-                    <label className="mb-1.5 block text-sm font-medium text-stone-700">Upload Payment Screenshot *</label>
+                    <label className="mb-1.5 block text-sm font-medium text-stone-700">{text.uploadScreenshot}</label>
                     <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-dashed border-stone-300 bg-white px-4 py-6 hover:border-brand-400 transition-colors">
                       {screenshotPreview ? (
                         <img src={screenshotPreview} alt="Preview" className="h-32 rounded-lg object-contain" />
                       ) : (
                         <div className="text-center">
                           <Upload className="mx-auto h-6 w-6 text-stone-400" />
-                          <p className="mt-1 text-sm text-stone-500">Click to upload screenshot</p>
+                          <p className="mt-1 text-sm text-stone-500">{text.clickUpload}</p>
                         </div>
                       )}
                       <input
@@ -649,14 +703,14 @@ export default function SessionDetailPage({ params }: { params: Promise<{ id: st
                       onClick={() => { setShowPayment(false); clearPaymentPreview(); }}
                       className="btn-secondary flex-1 text-sm"
                     >
-                      Cancel
+                      {t.common.cancel}
                     </button>
                     <button
                       onClick={handlePayInstapay}
                       disabled={!paymentScreenshot || submittingPayment}
                       className="btn-primary flex-1 text-sm"
                     >
-                      {submittingPayment ? "Sending..." : "Submit Payment"}
+                      {submittingPayment ? text.sending : text.submitPayment}
                     </button>
                   </div>
                 </div>

@@ -4,6 +4,7 @@ import { useState, useEffect, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { CheckCircle, XCircle, ArrowRight } from "lucide-react";
+import { useLanguage } from "@/context/LanguageContext";
 import { api } from "@/lib/api";
 
 function VerifyEmailContent() {
@@ -11,32 +12,32 @@ function VerifyEmailContent() {
   const token = searchParams.get("token");
   const [status, setStatus] = useState<"loading" | "success" | "error">("loading");
   const [message, setMessage] = useState("");
+  const { t } = useLanguage();
 
   useEffect(() => {
     if (!token) {
       setStatus("error");
-      setMessage("Invalid verification link.");
+      setMessage(t.auth.verifyEmail.invalidLink);
       return;
     }
 
-    api
-      .verifyEmail(token)
+    api.verifyEmail(token)
       .then((res) => {
         setStatus("success");
         setMessage(res.message);
       })
       .catch((err) => {
         setStatus("error");
-        setMessage(err.message || "Verification failed");
+        setMessage(err.message || t.auth.verifyEmail.failTitle);
       });
-  }, [token]);
+  }, [token, t.auth.verifyEmail.invalidLink, t.auth.verifyEmail.failTitle]);
 
   if (status === "loading") {
     return (
       <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center p-4">
-        <div className="text-center animate-fade-in">
+        <div className="animate-fade-in text-center">
           <div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-brand-500 border-t-transparent" />
-          <p className="mt-4 text-sm text-stone-500">Verifying your email...</p>
+          <p className="mt-4 text-sm text-stone-500">{t.auth.verifyEmail.verifying}</p>
         </div>
       </div>
     );
@@ -59,14 +60,11 @@ function VerifyEmailContent() {
           )}
         </div>
         <h1 className="text-2xl font-bold text-stone-900">
-          {isSuccess ? "Email Verified!" : "Verification Failed"}
+          {isSuccess ? t.auth.verifyEmail.successTitle : t.auth.verifyEmail.failTitle}
         </h1>
         <p className="mt-2 text-sm text-stone-500">{message}</p>
-        <Link
-          href={isSuccess ? "/login" : "/register"}
-          className="btn-primary mt-6 inline-flex"
-        >
-          {isSuccess ? "Go to Login" : "Try Again"}
+        <Link href={isSuccess ? "/login" : "/register"} className="btn-primary mt-6 inline-flex">
+          {isSuccess ? t.auth.verifyEmail.goToLogin : t.auth.verifyEmail.tryAgain}
           <ArrowRight className="h-4 w-4" />
         </Link>
       </div>

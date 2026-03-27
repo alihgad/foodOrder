@@ -5,12 +5,14 @@ import { useRouter } from "next/navigation";
 import { Camera, Save } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/context/ToastContext";
+import { useLanguage } from "@/context/LanguageContext";
 import { api, getImageUrl } from "@/lib/api";
 import { getInitials } from "@/lib/utils";
 
 export default function ProfilePage() {
   const { user, loading: authLoading, refreshUser } = useAuth();
   const { toast } = useToast();
+  const { t } = useLanguage();
   const router = useRouter();
   const [form, setForm] = useState({ name: "", age: "", gender: "", company: "" });
   const [photo, setPhoto] = useState<File | null>(null);
@@ -41,9 +43,9 @@ export default function ProfilePage() {
       if (photo) formData.append("photo", photo);
       await api.updateProfile(formData);
       await refreshUser();
-      toast("Profile updated!");
+      toast(t.profile.profileUpdated);
     } catch (err: any) {
-      toast(err.message || "Failed to update", "error");
+      toast(err.message || t.profile.failedToUpdate, "error");
     } finally {
       setSaving(false);
     }
@@ -61,15 +63,14 @@ export default function ProfilePage() {
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-10 page-enter">
-      <h1 className="text-2xl font-bold text-stone-900">Profile</h1>
-      <p className="mt-1 text-sm text-stone-500">Manage your account details</p>
+      <h1 className="text-2xl font-bold text-stone-900">{t.profile.title}</h1>
+      <p className="mt-1 text-sm text-stone-500">{t.profile.subtitle}</p>
 
       <div className="mt-8 rounded-2xl border border-stone-200 bg-white p-8 shadow-sm">
         <form onSubmit={handleSubmit} className="space-y-6">
-          {/* Photo */}
           <div className="flex items-center gap-6">
             <label className="group cursor-pointer">
-              <div className="relative h-24 w-24 rounded-2xl overflow-hidden border-2 border-stone-200 transition-colors group-hover:border-brand-400">
+              <div className="relative h-24 w-24 overflow-hidden rounded-2xl border-2 border-stone-200 transition-colors group-hover:border-brand-400">
                 {currentPhoto ? (
                   <img src={currentPhoto} alt={user.name} className="h-full w-full object-cover" />
                 ) : (
@@ -77,7 +78,7 @@ export default function ProfilePage() {
                     {getInitials(user.name)}
                   </div>
                 )}
-                <div className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity">
+                <div className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition-opacity group-hover:opacity-100">
                   <Camera className="h-6 w-6 text-white" />
                 </div>
               </div>
@@ -105,7 +106,7 @@ export default function ProfilePage() {
 
           <div className="grid gap-5 sm:grid-cols-2">
             <div className="sm:col-span-2">
-              <label className="mb-1.5 block text-sm font-medium text-stone-700">Full Name</label>
+              <label className="mb-1.5 block text-sm font-medium text-stone-700">{t.profile.fullName}</label>
               <input
                 type="text"
                 value={form.name}
@@ -115,7 +116,7 @@ export default function ProfilePage() {
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-sm font-medium text-stone-700">Age</label>
+              <label className="mb-1.5 block text-sm font-medium text-stone-700">{t.profile.age}</label>
               <input
                 type="number"
                 value={form.age}
@@ -126,20 +127,20 @@ export default function ProfilePage() {
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-sm font-medium text-stone-700">Gender</label>
+              <label className="mb-1.5 block text-sm font-medium text-stone-700">{t.profile.gender}</label>
               <select
                 value={form.gender}
                 onChange={(e) => setForm({ ...form, gender: e.target.value })}
                 className="input-base"
               >
-                <option value="">Select</option>
-                <option value="male">Male</option>
-                <option value="female">Female</option>
-                <option value="other">Other</option>
+                <option value="">{t.profile.select}</option>
+                <option value="male">{t.profile.male}</option>
+                <option value="female">{t.profile.female}</option>
+                <option value="other">{t.profile.other}</option>
               </select>
             </div>
             <div className="sm:col-span-2">
-              <label className="mb-1.5 block text-sm font-medium text-stone-700">Company</label>
+              <label className="mb-1.5 block text-sm font-medium text-stone-700">{t.profile.company}</label>
               <input
                 type="text"
                 value={form.company}
@@ -156,7 +157,7 @@ export default function ProfilePage() {
               ) : (
                 <>
                   <Save className="h-4 w-4" />
-                  Save Changes
+                  {t.profile.saveChanges}
                 </>
               )}
             </button>

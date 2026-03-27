@@ -15,39 +15,63 @@ import {
   Menu,
   X,
   Vote,
+  Megaphone,
+  Globe,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { useToast } from "@/context/ToastContext";
+import { useLanguage } from "@/context/LanguageContext";
 import { api, getImageUrl } from "@/lib/api";
 import { cn, getInitials } from "@/lib/utils";
 import { useSocket, playNotificationSound } from "@/hooks/useSocket";
 
+type UiNotification = {
+  id: string;
+  title: string;
+  message: string;
+  sessionId?: string | null;
+  read: boolean;
+  createdAt: string;
+};
+
 export default function Navbar() {
   const { user, logout, isAdmin } = useAuth();
+  const { toast } = useToast();
+  const { t, lang, setLang } = useLanguage();
   const pathname = usePathname();
   const router = useRouter();
   const [unreadCount, setUnreadCount] = useState(0);
   const [showNotifications, setShowNotifications] = useState(false);
-  const [notifications, setNotifications] = useState<any[]>([]);
+  const [notifications, setNotifications] = useState<UiNotification[]>([]);
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [showMobileMenu, setShowMobileMenu] = useState(false);
+  const [sendingBroadcast, setSendingBroadcast] = useState(false);
   const notifRef = useRef<HTMLDivElement>(null);
   const userMenuRef = useRef<HTMLDivElement>(null);
 
-  // Load initial notifications
   useEffect(() => {
     if (!user) return;
-    api.getNotifications().then((data) => {
-      setUnreadCount(data.unreadCount);
-      setNotifications(data.notifications);
-    }).catch(() => {});
+    api
+      .getNotifications()
+      .then((data) => {
+        setUnreadCount(data.unreadCount);
+        setNotifications(data.notifications);
+      })
+      .catch(() => {});
   }, [user]);
 
-  // Real-time notifications via Socket.IO
   const handleSocketNotification = useCallback((data: any) => {
     playNotificationSound();
     setUnreadCount((prev) => prev + 1);
     setNotifications((prev) => [
-      { id: Date.now().toString(), ...data, read: false, createdAt: new Date().toISOString() },
+      {
+        id: Date.now().toString(),
+        title: data.title,
+        message: data.message,
+        sessionId: data.sessionId,
+        read: false,
+        createdAt: new Date().toISOString(),
+      },
       ...prev,
     ]);
   }, []);
@@ -67,6 +91,18 @@ export default function Navbar() {
     return () => document.removeEventListener("mousedown", handler);
   }, []);
 
+  const handleBroadcast = async () => {
+    setSendingBroadcast(true);
+    try {
+      await api.broadcastNotification();
+      toast(lang === "ar" ? "تم إرسال الإشعار للجميع" : "Notification sent to everyone");
+    } catch (err: any) {
+      toast(err.message || t.common.failed, "error");
+    } finally {
+      setSendingBroadcast(false);
+    }
+  };
+
   const handleLogout = () => {
     logout();
     router.push("/login");
@@ -83,18 +119,17 @@ export default function Navbar() {
   if (!user) return null;
 
   const navLinks = [
-    { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-    { href: "/sessions", label: "Sessions", icon: UtensilsCrossed },
-    { href: "/polls", label: "Polls", icon: Vote },
-    { href: "/menus", label: "Menus", icon: BookOpen },
-    ...(isAdmin ? [{ href: "/admin", label: "Admin", icon: Shield }] : []),
+    { href: "/dashboard", label: t.nav.dashboard, icon: LayoutDashboard },
+    { href: "/sessions", label: t.nav.sessions, icon: UtensilsCrossed },
+    { href: "/polls", label: t.nav.polls, icon: Vote },
+    { href: "/menus", label: t.nav.menus, icon: BookOpen },
+    ...(isAdmin ? [{ href: "/admin", label: t.nav.admin, icon: Shield }] : []),
   ];
 
   return (
     <nav className="sticky top-0 z-40 glass border-b border-stone-200/50">
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
         <div className="flex h-16 items-center justify-between">
-          {/* Logo */}
           <Link href="/dashboard" className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl gradient-brand shadow-md shadow-brand-500/20">
               <UtensilsCrossed className="h-5 w-5 text-white" />
@@ -104,11 +139,11 @@ export default function Navbar() {
             </span>
           </Link>
 
-          {/* Desktop Navigation */}
-          <div className="hidden md:flex items-center gap-1">
+          <div className="hidden items-center gap-1 md:flex">
             {navLinks.map((link) => {
               const Icon = link.icon;
-              const active = pathname === link.href || pathname.startsWith(link.href + "/");
+              const active =
+                pathname === link.href || pathname.startsWith(link.href + "/");
               return (
                 <Link
                   key={link.href}
@@ -127,16 +162,41 @@ export default function Navbar() {
             })}
           </div>
 
-          {/* Right Side */}
           <div className="flex items-center gap-2">
-            {/* Notifications */}
+            <button
+              onClick={() => setLang(lang === "en" ? "ar" : "en")}
+              className="flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-sm font-medium text-stone-600 transition-colors hover:bg-stone-100"
+              title={t.common.language}
+            >
+              <Globe className="h-4 w-4" />
+              <span className="hidden sm:block">
+                {lang === "en" ? "العربية" : "EN"}
+              </span>
+            </button>
+
+            {isAdmin && (
+              <button
+                onClick={handleBroadcast}
+                disabled={sendingBroadcast}
+                className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-brand-600 transition-colors hover:bg-brand-50 disabled:opacity-50"
+                title={t.nav.foodTime}
+              >
+                {sendingBroadcast ? (
+                  <div className="h-4 w-4 animate-spin rounded-full border-2 border-brand-600 border-t-transparent" />
+                ) : (
+                  <Megaphone className="h-4 w-4" />
+                )}
+                <span className="hidden sm:block">{t.nav.foodTime}</span>
+              </button>
+            )}
+
             <div className="relative" ref={notifRef}>
               <button
                 onClick={() => {
                   setShowNotifications(!showNotifications);
                   setShowUserMenu(false);
                 }}
-                className="relative rounded-lg p-2 text-stone-600 hover:bg-stone-100 transition-colors"
+                className="relative rounded-lg p-2 text-stone-600 transition-colors hover:bg-stone-100"
               >
                 <Bell className="h-5 w-5" />
                 {unreadCount > 0 && (
@@ -148,38 +208,44 @@ export default function Navbar() {
               {showNotifications && (
                 <div className="absolute right-0 top-full mt-2 w-80 rounded-xl border border-stone-200 bg-white shadow-xl animate-scale-in">
                   <div className="flex items-center justify-between border-b border-stone-100 px-4 py-3">
-                    <h3 className="font-semibold text-stone-900">Notifications</h3>
+                    <h3 className="font-semibold text-stone-900">
+                      {t.nav.notifications}
+                    </h3>
                     {unreadCount > 0 && (
                       <button
                         onClick={markAllRead}
                         className="text-xs font-medium text-brand-600 hover:text-brand-700"
                       >
-                        Mark all read
+                        {t.nav.markAllRead}
                       </button>
                     )}
                   </div>
                   <div className="max-h-64 overflow-y-auto">
                     {notifications.length === 0 ? (
                       <p className="px-4 py-8 text-center text-sm text-stone-400">
-                        No notifications yet
+                        {t.nav.noNotifications}
                       </p>
                     ) : (
                       notifications.map((n) => (
                         <div
                           key={n.id}
                           className={cn(
-                            "border-b border-stone-50 px-4 py-3 cursor-pointer hover:bg-stone-50 transition-colors",
+                            "cursor-pointer border-b border-stone-50 px-4 py-3 transition-colors hover:bg-stone-50",
                             !n.read && "bg-brand-50/50"
                           )}
                           onClick={() => {
                             if (n.sessionId) {
                               router.push(`/sessions/${n.sessionId}`);
-                              setShowNotifications(false);
                             }
+                            setShowNotifications(false);
                           }}
                         >
-                          <p className="text-sm font-medium text-stone-900">{n.title}</p>
-                          <p className="text-xs text-stone-500 mt-0.5">{n.message}</p>
+                          <p className="text-sm font-medium text-stone-900">
+                            {n.title}
+                          </p>
+                          <p className="mt-0.5 text-xs text-stone-500">
+                            {n.message}
+                          </p>
                         </div>
                       ))
                     )}
@@ -188,14 +254,13 @@ export default function Navbar() {
               )}
             </div>
 
-            {/* User Menu */}
             <div className="relative" ref={userMenuRef}>
               <button
                 onClick={() => {
                   setShowUserMenu(!showUserMenu);
                   setShowNotifications(false);
                 }}
-                className="flex items-center gap-2 rounded-lg p-1.5 hover:bg-stone-100 transition-colors"
+                className="flex items-center gap-2 rounded-lg p-1.5 transition-colors hover:bg-stone-100"
               >
                 {user.photo ? (
                   <img
@@ -208,13 +273,17 @@ export default function Navbar() {
                     {getInitials(user.name)}
                   </div>
                 )}
-                <ChevronDown className="hidden sm:block h-4 w-4 text-stone-400" />
+                <ChevronDown className="hidden h-4 w-4 text-stone-400 sm:block" />
               </button>
               {showUserMenu && (
                 <div className="absolute right-0 top-full mt-2 w-56 rounded-xl border border-stone-200 bg-white shadow-xl animate-scale-in">
                   <div className="border-b border-stone-100 px-4 py-3">
-                    <p className="font-semibold text-stone-900 truncate">{user.name}</p>
-                    <p className="text-xs text-stone-500 truncate">{user.email}</p>
+                    <p className="truncate font-semibold text-stone-900">
+                      {user.name}
+                    </p>
+                    <p className="truncate text-xs text-stone-500">
+                      {user.email}
+                    </p>
                     {isAdmin && (
                       <span className="mt-1 inline-block rounded-full bg-brand-100 px-2 py-0.5 text-[10px] font-semibold text-brand-700">
                         ADMIN
@@ -225,39 +294,42 @@ export default function Navbar() {
                     <Link
                       href="/profile"
                       onClick={() => setShowUserMenu(false)}
-                      className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-stone-600 hover:bg-stone-100 transition-colors"
+                      className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-stone-600 transition-colors hover:bg-stone-100"
                     >
                       <User className="h-4 w-4" />
-                      Profile
+                      {t.nav.profile}
                     </Link>
                     <button
                       onClick={handleLogout}
-                      className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors"
+                      className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-red-600 transition-colors hover:bg-red-50"
                     >
                       <LogOut className="h-4 w-4" />
-                      Sign out
+                      {t.nav.signOut}
                     </button>
                   </div>
                 </div>
               )}
             </div>
 
-            {/* Mobile menu button */}
             <button
               onClick={() => setShowMobileMenu(!showMobileMenu)}
-              className="md:hidden rounded-lg p-2 text-stone-600 hover:bg-stone-100"
+              className="rounded-lg p-2 text-stone-600 hover:bg-stone-100 md:hidden"
             >
-              {showMobileMenu ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              {showMobileMenu ? (
+                <X className="h-5 w-5" />
+              ) : (
+                <Menu className="h-5 w-5" />
+              )}
             </button>
           </div>
         </div>
 
-        {/* Mobile Navigation */}
         {showMobileMenu && (
-          <div className="md:hidden border-t border-stone-200/50 py-2 animate-slide-down">
+          <div className="border-t border-stone-200/50 py-2 animate-slide-down md:hidden">
             {navLinks.map((link) => {
               const Icon = link.icon;
-              const active = pathname === link.href;
+              const active =
+                pathname === link.href || pathname.startsWith(link.href + "/");
               return (
                 <Link
                   key={link.href}

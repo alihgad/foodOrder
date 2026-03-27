@@ -13,11 +13,13 @@ import {
   Plus,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { useLanguage } from "@/context/LanguageContext";
 import { api } from "@/lib/api";
 import { formatDate, cn } from "@/lib/utils";
 
 export default function DashboardPage() {
   const { user, loading: authLoading, isAdmin } = useAuth();
+  const { t } = useLanguage();
   const router = useRouter();
   const [sessions, setSessions] = useState<any[]>([]);
   const [notifications, setNotifications] = useState<any[]>([]);
@@ -69,62 +71,63 @@ export default function DashboardPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 page-enter">
-      {/* Header */}
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-stone-900">
-            Hey, {user.name.split(" ")[0]}! 👋
+            {t.dashboard.greeting}, {user.name.split(" ")[0]}!
           </h1>
           <p className="mt-1 text-sm text-stone-500">
             {activeSessions.length > 0
-              ? `${activeSessions.length} active session${activeSessions.length > 1 ? "s" : ""} right now`
-              : "No active food sessions right now"}
+              ? `${activeSessions.length} ${
+                  activeSessions.length > 1
+                    ? t.dashboard.activeSessionsPlural
+                    : t.dashboard.activeSessionSingle
+                }`
+              : t.dashboard.noActive}
           </p>
         </div>
         {isAdmin && (
           <Link href="/admin/sessions/new" className="btn-primary">
             <Plus className="h-4 w-4" />
-            New Session
+            {t.dashboard.newSession}
           </Link>
         )}
       </div>
 
-      {/* Unread Notifications */}
       {notifications.length > 0 && (
         <div className="mt-6 space-y-2">
           {notifications.slice(0, 3).map((n) => (
             <div
               key={n.id}
-              className="flex items-center gap-3 rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 cursor-pointer hover:bg-brand-100/50 transition-colors"
+              className="flex cursor-pointer items-center gap-3 rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 transition-colors hover:bg-brand-100/50"
               onClick={() => {
                 api.markNotificationRead(n.id);
                 if (n.sessionId) router.push(`/sessions/${n.sessionId}`);
               }}
             >
-              <Bell className="h-5 w-5 text-brand-600 shrink-0" />
-              <div className="flex-1 min-w-0">
+              <Bell className="h-5 w-5 shrink-0 text-brand-600" />
+              <div className="min-w-0 flex-1">
                 <p className="text-sm font-semibold text-brand-900">{n.title}</p>
-                <p className="text-xs text-brand-700 truncate">{n.message}</p>
+                <p className="truncate text-xs text-brand-700">{n.message}</p>
               </div>
-              <ArrowRight className="h-4 w-4 text-brand-400 shrink-0" />
+              <ArrowRight className="h-4 w-4 shrink-0 text-brand-400" />
             </div>
           ))}
         </div>
       )}
 
-      {/* Active Sessions */}
       {activeSessions.length > 0 && (
         <div className="mt-8">
-          <h2 className="text-lg font-semibold text-stone-900 mb-4">Active Sessions</h2>
+          <h2 className="mb-4 text-lg font-semibold text-stone-900">{t.dashboard.activeSessions}</h2>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {activeSessions.map((session) => (
               <Link
                 key={session.id}
                 href={`/sessions/${session.id}`}
-                className="rounded-2xl border border-stone-200 bg-white p-6 card-hover group"
+                className="group rounded-2xl border border-stone-200 bg-white p-6 card-hover"
               >
                 <div className="flex items-start justify-between">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-50 group-hover:bg-brand-100 transition-colors">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-50 transition-colors group-hover:bg-brand-100">
                     <UtensilsCrossed className="h-5 w-5 text-brand-600" />
                   </div>
                   <span
@@ -143,7 +146,7 @@ export default function DashboardPage() {
                     <Clock className="h-3 w-3" />
                     {formatDate(session.createdAt)}
                   </span>
-                  <span>{session._count.orders} orders</span>
+                  <span>{session._count.orders} {t.dashboard.orders}</span>
                 </div>
               </Link>
             ))}
@@ -151,16 +154,15 @@ export default function DashboardPage() {
         </div>
       )}
 
-      {/* Past Sessions */}
       {closedSessions.length > 0 && (
         <div className="mt-10">
-          <h2 className="text-lg font-semibold text-stone-900 mb-4">Past Sessions</h2>
+          <h2 className="mb-4 text-lg font-semibold text-stone-900">{t.dashboard.pastSessions}</h2>
           <div className="space-y-2">
             {closedSessions.slice(0, 5).map((session) => (
               <Link
                 key={session.id}
                 href={`/sessions/${session.id}`}
-                className="flex items-center justify-between rounded-xl border border-stone-200 bg-white px-5 py-3.5 hover:bg-stone-50 transition-colors"
+                className="flex items-center justify-between rounded-xl border border-stone-200 bg-white px-5 py-3.5 transition-colors hover:bg-stone-50"
               >
                 <div className="flex items-center gap-3">
                   <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-stone-100">
@@ -171,7 +173,7 @@ export default function DashboardPage() {
                     <p className="text-xs text-stone-400">{formatDate(session.createdAt)}</p>
                   </div>
                 </div>
-                <span className="text-xs text-stone-400">{session._count.orders} orders</span>
+                <span className="text-xs text-stone-400">{session._count.orders} {t.dashboard.orders}</span>
               </Link>
             ))}
           </div>
@@ -183,16 +185,14 @@ export default function DashboardPage() {
           <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-stone-100">
             <UtensilsCrossed className="h-8 w-8 text-stone-400" />
           </div>
-          <h3 className="mt-4 font-semibold text-stone-900">No sessions yet</h3>
+          <h3 className="mt-4 font-semibold text-stone-900">{t.dashboard.noSessions}</h3>
           <p className="mt-1 text-sm text-stone-500">
-            {isAdmin
-              ? "Create a new food session to get started"
-              : "Wait for an admin to create a food session"}
+            {isAdmin ? t.dashboard.createNew : t.dashboard.waitAdmin}
           </p>
           {isAdmin && (
             <Link href="/admin/sessions/new" className="btn-primary mt-4 inline-flex">
               <Plus className="h-4 w-4" />
-              Create Session
+              {t.dashboard.createSession}
             </Link>
           )}
         </div>

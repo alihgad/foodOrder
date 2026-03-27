@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { UtensilsCrossed, Mail, ArrowLeft, ArrowRight, CheckCircle } from "lucide-react";
 import { useToast } from "@/context/ToastContext";
+import { useLanguage } from "@/context/LanguageContext";
 import { api } from "@/lib/api";
 
 export default function ForgotPasswordPage() {
@@ -11,6 +12,7 @@ export default function ForgotPasswordPage() {
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
   const { toast } = useToast();
+  const { t } = useLanguage();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -19,7 +21,7 @@ export default function ForgotPasswordPage() {
       await api.forgotPassword(email);
       setSent(true);
     } catch (err: any) {
-      toast(err.message || "Something went wrong", "error");
+      toast(err.message || t.auth.forgotPassword.somethingWentWrong, "error");
     } finally {
       setLoading(false);
     }
@@ -32,13 +34,12 @@ export default function ForgotPasswordPage() {
           <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-100">
             <CheckCircle className="h-7 w-7 text-emerald-600" />
           </div>
-          <h1 className="text-2xl font-bold text-stone-900">Check your email</h1>
+          <h1 className="text-2xl font-bold text-stone-900">{t.auth.forgotPassword.sentTitle}</h1>
           <p className="mt-2 text-sm text-stone-500">
-            If <strong className="text-stone-700">{email}</strong> is registered,
-            you&apos;ll receive a password reset link shortly.
+            {t.auth.forgotPassword.sentDesc}
           </p>
           <Link href="/login" className="btn-primary mt-6 inline-flex">
-            Back to Login
+            {t.auth.forgotPassword.backToLogin}
             <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
@@ -49,28 +50,26 @@ export default function ForgotPasswordPage() {
   return (
     <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center p-4">
       <div className="w-full max-w-md animate-fade-in">
-        <div className="text-center mb-8">
+        <div className="mb-8 text-center">
           <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl gradient-brand shadow-lg shadow-brand-500/25">
             <UtensilsCrossed className="h-7 w-7 text-white" />
           </div>
-          <h1 className="text-2xl font-bold text-stone-900">Forgot password?</h1>
-          <p className="mt-1 text-sm text-stone-500">
-            Enter your email and we&apos;ll send you a reset link
-          </p>
+          <h1 className="text-2xl font-bold text-stone-900">{t.auth.forgotPassword.title}</h1>
+          <p className="mt-1 text-sm text-stone-500">{t.auth.forgotPassword.subtitle}</p>
         </div>
 
         <div className="rounded-2xl border border-stone-200 bg-white p-8 shadow-sm">
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
-              <label className="mb-1.5 block text-sm font-medium text-stone-700">Email</label>
+              <label className="mb-1.5 block text-sm font-medium text-stone-700">{t.auth.forgotPassword.email}</label>
               <div className="relative">
-                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-stone-400" />
+                <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
                 <input
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="input-base pl-10"
-                  placeholder="you@example.com"
+                  placeholder={t.auth.forgotPassword.emailPlaceholder}
                   required
                 />
               </div>
@@ -80,7 +79,7 @@ export default function ForgotPasswordPage() {
                 <div className="h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
               ) : (
                 <>
-                  Send Reset Link
+                  {t.auth.forgotPassword.send}
                   <ArrowRight className="h-4 w-4" />
                 </>
               )}
@@ -91,7 +90,7 @@ export default function ForgotPasswordPage() {
         <p className="mt-6 text-center">
           <Link href="/login" className="inline-flex items-center gap-1 text-sm font-semibold text-brand-600 hover:text-brand-700">
             <ArrowLeft className="h-4 w-4" />
-            Back to Login
+            {t.auth.forgotPassword.backToLogin}
           </Link>
         </p>
       </div>

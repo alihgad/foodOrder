@@ -9,7 +9,9 @@
       "Bash(npx skills:*)",
       "Bash(wc -l /c/Users/Ali/OneDrive/Desktop/order/server/src/routes/*.ts)",
       "Read(//c/Users/Ali/.agents/skills/project-planner/**)",
-      "Read(//c/Users/Ali/.agents/skills/fullstack-developer/**)"
+      "Read(//c/Users/Ali/.agents/skills/fullstack-developer/**)",
+      "Bash(xargs ls:*)",
+      "Bash(ls -la /c/Users/Ali/OneDrive/Desktop/order/client/src/app/\\\\\\(auth\\\\\\)/)"
     ]
   },
   "enableAllProjectMcpServers": true,

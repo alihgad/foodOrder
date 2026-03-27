@@ -5,11 +5,13 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { UtensilsCrossed, Clock, CheckCircle2, Vote, Plus } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { useLanguage } from "@/context/LanguageContext";
 import { api } from "@/lib/api";
 import { formatDate, cn } from "@/lib/utils";
 
 export default function SessionsPage() {
   const { user, loading: authLoading, isAdmin } = useAuth();
+  const { t } = useLanguage();
   const router = useRouter();
   const [sessions, setSessions] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -21,7 +23,10 @@ export default function SessionsPage() {
       return;
     }
     if (!user) return;
-    api.getSessions().then((d) => { setSessions(d.sessions); setLoading(false); }).catch(() => setLoading(false));
+    api.getSessions().then((d) => {
+      setSessions(d.sessions);
+      setLoading(false);
+    }).catch(() => setLoading(false));
   }, [user, authLoading, router]);
 
   if (authLoading || !user) return null;
@@ -42,18 +47,17 @@ export default function SessionsPage() {
     <div className="mx-auto max-w-7xl px-4 py-10 page-enter">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-stone-900">Food Sessions</h1>
-          <p className="mt-1 text-sm text-stone-500">{sessions.length} total sessions</p>
+          <h1 className="text-2xl font-bold text-stone-900">{t.sessionsPage.title}</h1>
+          <p className="mt-1 text-sm text-stone-500">{sessions.length} {t.sessionsPage.totalSessions}</p>
         </div>
         {isAdmin && (
           <Link href="/admin/sessions/new" className="btn-primary">
             <Plus className="h-4 w-4" />
-            New Session
+            {t.sessionsPage.newSession}
           </Link>
         )}
       </div>
 
-      {/* Filter */}
       <div className="mt-6 flex gap-2">
         {(["all", "active", "closed"] as const).map((f) => (
           <button
@@ -64,7 +68,7 @@ export default function SessionsPage() {
               filter === f ? "bg-brand-100 text-brand-700" : "text-stone-500 hover:bg-stone-100"
             )}
           >
-            {f.charAt(0).toUpperCase() + f.slice(1)}
+            {f === "all" ? t.sessionsPage.all : f === "active" ? t.sessionsPage.active : t.sessionsPage.closed}
           </button>
         ))}
       </div>
@@ -76,7 +80,7 @@ export default function SessionsPage() {
       ) : filtered.length === 0 ? (
         <div className="mt-16 text-center">
           <UtensilsCrossed className="mx-auto h-12 w-12 text-stone-300" />
-          <p className="mt-3 text-sm text-stone-400">No sessions found</p>
+          <p className="mt-3 text-sm text-stone-400">{t.sessionsPage.noSessionsFound}</p>
         </div>
       ) : (
         <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -84,10 +88,10 @@ export default function SessionsPage() {
             <Link
               key={session.id}
               href={`/sessions/${session.id}`}
-              className="rounded-2xl border border-stone-200 bg-white p-6 card-hover group"
+              className="group rounded-2xl border border-stone-200 bg-white p-6 card-hover"
             >
               <div className="flex items-start justify-between">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-50 group-hover:bg-brand-100 transition-colors">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-50 transition-colors group-hover:bg-brand-100">
                   {session.status === "CLOSED" ? (
                     <CheckCircle2 className="h-5 w-5 text-stone-500" />
                   ) : session.status === "ORDERING" ? (
@@ -107,15 +111,15 @@ export default function SessionsPage() {
               </div>
               <h3 className="mt-4 font-semibold text-stone-900">{session.title}</h3>
               {session.description && (
-                <p className="mt-1 text-sm text-stone-500 line-clamp-2">{session.description}</p>
+                <p className="mt-1 line-clamp-2 text-sm text-stone-500">{session.description}</p>
               )}
               <div className="mt-3 flex items-center gap-4 text-xs text-stone-500">
                 <span className="flex items-center gap-1">
                   <Clock className="h-3 w-3" />
                   {formatDate(session.createdAt)}
                 </span>
-                <span>{session._count.orders} orders</span>
-                <span>{session._count.polls} polls</span>
+                <span>{session._count.orders} {t.sessionsPage.orders}</span>
+                <span>{session._count.polls} {t.sessionsPage.polls}</span>
               </div>
             </Link>
           ))}

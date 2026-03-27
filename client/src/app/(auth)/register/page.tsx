@@ -1,11 +1,22 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { UtensilsCrossed, Mail, Lock, User, Building, Camera, ArrowRight, CheckCircle, Eye, EyeOff } from "lucide-react";
+import {
+  UtensilsCrossed,
+  Mail,
+  Lock,
+  User,
+  Building,
+  Camera,
+  ArrowRight,
+  CheckCircle,
+  Eye,
+  EyeOff,
+} from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/context/ToastContext";
+import { useLanguage } from "@/context/LanguageContext";
 
 export default function RegisterPage() {
   const [form, setForm] = useState({
@@ -23,7 +34,7 @@ export default function RegisterPage() {
   const [success, setSuccess] = useState(false);
   const { register } = useAuth();
   const { toast } = useToast();
-  const router = useRouter();
+  const { t } = useLanguage();
 
   useEffect(() => {
     return () => {
@@ -58,7 +69,7 @@ export default function RegisterPage() {
       await register(formData);
       setSuccess(true);
     } catch (err: any) {
-      toast(err.message || "Registration failed", "error");
+      toast(err.message || t.auth.register.registrationFailed, "error");
     } finally {
       setLoading(false);
     }
@@ -74,13 +85,14 @@ export default function RegisterPage() {
           <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-100">
             <CheckCircle className="h-7 w-7 text-emerald-600" />
           </div>
-          <h1 className="text-2xl font-bold text-stone-900">Check your email</h1>
+          <h1 className="text-2xl font-bold text-stone-900">{t.auth.register.checkEmail}</h1>
           <p className="mt-2 text-sm text-stone-500">
-            We sent a verification link to <strong className="text-stone-700">{form.email}</strong>.
-            Click the link to activate your account.
+            {t.auth.register.verificationLink}{" "}
+            <strong className="text-stone-700">{form.email}</strong>.{" "}
+            {t.auth.register.clickLink}
           </p>
           <Link href="/login" className="btn-primary mt-6 inline-flex">
-            Go to Login
+            {t.auth.register.goToLogin}
             <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
@@ -91,85 +103,79 @@ export default function RegisterPage() {
   return (
     <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center p-4 py-12">
       <div className="w-full max-w-md animate-fade-in">
-        <div className="text-center mb-8">
+        <div className="mb-8 text-center">
           <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl gradient-brand shadow-lg shadow-brand-500/25">
             <UtensilsCrossed className="h-7 w-7 text-white" />
           </div>
-          <h1 className="text-2xl font-bold text-stone-900">Create your account</h1>
-          <p className="mt-1 text-sm text-stone-500">Join your team&apos;s food ordering</p>
+          <h1 className="text-2xl font-bold text-stone-900">{t.auth.register.title}</h1>
+          <p className="mt-1 text-sm text-stone-500">{t.auth.register.subtitle}</p>
         </div>
 
         <div className="rounded-2xl border border-stone-200 bg-white p-8 shadow-sm">
           <form onSubmit={handleSubmit} className="space-y-5">
-            {/* Photo Upload */}
             <div className="flex justify-center">
               <label className="group cursor-pointer">
-                <div className="relative h-20 w-20 rounded-2xl border-2 border-dashed border-stone-300 transition-colors group-hover:border-brand-400 overflow-hidden">
+                <div className="relative h-20 w-20 overflow-hidden rounded-2xl border-2 border-dashed border-stone-300 transition-colors group-hover:border-brand-400">
                   {photoPreview ? (
                     <img src={photoPreview} alt="Preview" className="h-full w-full object-cover" />
                   ) : (
                     <div className="flex h-full w-full flex-col items-center justify-center">
-                      <Camera className="h-6 w-6 text-stone-400 group-hover:text-brand-500 transition-colors" />
-                      <span className="mt-1 text-[10px] text-stone-400">Photo</span>
+                      <Camera className="h-6 w-6 text-stone-400 transition-colors group-hover:text-brand-500" />
+                      <span className="mt-1 text-[10px] text-stone-400">{t.auth.register.photo}</span>
                     </div>
                   )}
                 </div>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={handlePhotoChange}
-                  className="hidden"
-                />
+                <input type="file" accept="image/*" onChange={handlePhotoChange} className="hidden" />
               </label>
             </div>
 
             <div>
-              <label className="mb-1.5 block text-sm font-medium text-stone-700">Full Name *</label>
+              <label className="mb-1.5 block text-sm font-medium text-stone-700">{t.auth.register.fullName}</label>
               <div className="relative">
-                <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-stone-400" />
+                <User className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
                 <input
                   type="text"
                   value={form.name}
                   onChange={(e) => update("name", e.target.value)}
                   className="input-base pl-10"
-                  placeholder="John Doe"
+                  placeholder={t.auth.register.fullNamePlaceholder}
                   required
                 />
               </div>
             </div>
 
             <div>
-              <label className="mb-1.5 block text-sm font-medium text-stone-700">Email *</label>
+              <label className="mb-1.5 block text-sm font-medium text-stone-700">{t.auth.register.email}</label>
               <div className="relative">
-                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-stone-400" />
+                <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
                 <input
                   type="email"
                   value={form.email}
                   onChange={(e) => update("email", e.target.value)}
                   className="input-base pl-10"
-                  placeholder="you@example.com"
+                  placeholder={t.auth.login.emailPlaceholder}
                   required
                 />
               </div>
             </div>
 
             <div>
-              <label className="mb-1.5 block text-sm font-medium text-stone-700">Password *</label>
+              <label className="mb-1.5 block text-sm font-medium text-stone-700">{t.auth.register.password}</label>
               <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-stone-400" />
+                <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
                 <input
                   type={showPassword ? "text" : "password"}
                   value={form.password}
                   onChange={(e) => update("password", e.target.value)}
                   className="input-base pl-10 pr-10"
-                  placeholder="Min 6 characters"
+                  placeholder={t.auth.register.passwordPlaceholder}
                   minLength={6}
                   required
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 transition-colors"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 transition-colors hover:text-stone-600"
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
@@ -178,7 +184,7 @@ export default function RegisterPage() {
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="mb-1.5 block text-sm font-medium text-stone-700">Age</label>
+                <label className="mb-1.5 block text-sm font-medium text-stone-700">{t.auth.register.age}</label>
                 <input
                   type="number"
                   value={form.age}
@@ -190,30 +196,30 @@ export default function RegisterPage() {
                 />
               </div>
               <div>
-                <label className="mb-1.5 block text-sm font-medium text-stone-700">Gender</label>
+                <label className="mb-1.5 block text-sm font-medium text-stone-700">{t.auth.register.gender}</label>
                 <select
                   value={form.gender}
                   onChange={(e) => update("gender", e.target.value)}
                   className="input-base"
                 >
-                  <option value="">Select</option>
-                  <option value="male">Male</option>
-                  <option value="female">Female</option>
-                  <option value="other">Other</option>
+                  <option value="">{t.auth.register.genderSelect}</option>
+                  <option value="male">{t.auth.register.genderMale}</option>
+                  <option value="female">{t.auth.register.genderFemale}</option>
+                  <option value="other">{t.auth.register.genderOther}</option>
                 </select>
               </div>
             </div>
 
             <div>
-              <label className="mb-1.5 block text-sm font-medium text-stone-700">Company</label>
+              <label className="mb-1.5 block text-sm font-medium text-stone-700">{t.auth.register.company}</label>
               <div className="relative">
-                <Building className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-stone-400" />
+                <Building className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
                 <input
                   type="text"
                   value={form.company}
                   onChange={(e) => update("company", e.target.value)}
                   className="input-base pl-10"
-                  placeholder="Your company"
+                  placeholder={t.auth.register.companyPlaceholder}
                 />
               </div>
             </div>
@@ -223,7 +229,7 @@ export default function RegisterPage() {
                 <div className="h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
               ) : (
                 <>
-                  Create Account
+                  {t.auth.register.createAccount}
                   <ArrowRight className="h-4 w-4" />
                 </>
               )}
@@ -232,9 +238,9 @@ export default function RegisterPage() {
         </div>
 
         <p className="mt-6 text-center text-sm text-stone-500">
-          Already have an account?{" "}
+          {t.auth.register.hasAccount}{" "}
           <Link href="/login" className="font-semibold text-brand-600 hover:text-brand-700">
-            Sign in
+            {t.auth.register.signIn}
           </Link>
         </p>
       </div>

@@ -3,11 +3,13 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
+import { useLanguage } from "@/context/LanguageContext";
 import { UtensilsCrossed, Users, Vote, ClipboardList } from "lucide-react";
 import Link from "next/link";
 
 export default function Home() {
   const { user, loading } = useAuth();
+  const { t } = useLanguage();
   const router = useRouter();
 
   useEffect(() => {
@@ -22,9 +24,14 @@ export default function Home() {
     );
   }
 
+  const features = [
+    { icon: Vote, title: t.home.features.vote.title, desc: t.home.features.vote.desc },
+    { icon: ClipboardList, title: t.home.features.order.title, desc: t.home.features.order.desc },
+    { icon: Users, title: t.home.features.track.title, desc: t.home.features.track.desc },
+  ];
+
   return (
     <div className="relative overflow-hidden">
-      {/* Hero */}
       <div className="gradient-brand-light">
         <div className="mx-auto max-w-7xl px-4 py-24 sm:px-6 sm:py-32">
           <div className="text-center">
@@ -32,54 +39,34 @@ export default function Home() {
               <UtensilsCrossed className="h-8 w-8 text-white" />
             </div>
             <h1 className="text-5xl font-extrabold tracking-tight text-stone-900 sm:text-6xl">
-              Team Food
-              <span className="text-brand-600"> Ordering</span>
+              {t.home.title1}
+              <span className="text-brand-600"> {t.home.title2}</span>
             </h1>
-            <p className="mx-auto mt-6 max-w-2xl text-lg text-stone-600">
-              Simplify group food orders. Create polls, pick a restaurant,
-              let everyone choose their meal, and track it all in one place.
-            </p>
+            <p className="mx-auto mt-6 max-w-2xl text-lg text-stone-600">{t.home.subtitle}</p>
             <div className="mt-10 flex items-center justify-center gap-4">
-              <Link href="/register" className="btn-primary text-base px-8 py-4">
-                Get Started
+              <Link href="/register" className="btn-primary px-8 py-4 text-base">
+                {t.home.getStarted}
               </Link>
-              <Link href="/login" className="btn-secondary text-base px-8 py-4">
-                Sign In
+              <Link href="/login" className="btn-secondary px-8 py-4 text-base">
+                {t.home.signIn}
               </Link>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Features */}
       <div className="mx-auto max-w-7xl px-4 py-24 sm:px-6">
         <div className="grid gap-8 sm:grid-cols-3">
-          {[
-            {
-              icon: Vote,
-              title: "Vote Together",
-              desc: "Create polls to decide where to eat. Everyone gets a say.",
-            },
-            {
-              icon: ClipboardList,
-              title: "Easy Ordering",
-              desc: "Browse the menu and select what you want. Simple and fast.",
-            },
-            {
-              icon: Users,
-              title: "Track Everything",
-              desc: "Admin dashboard shows who ordered what, totals, and more.",
-            },
-          ].map((f) => (
+          {features.map((feature) => (
             <div
-              key={f.title}
+              key={feature.title}
               className="rounded-2xl border border-stone-200 bg-white p-8 card-hover"
             >
               <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-brand-50">
-                <f.icon className="h-6 w-6 text-brand-600" />
+                <feature.icon className="h-6 w-6 text-brand-600" />
               </div>
-              <h3 className="text-lg font-semibold text-stone-900">{f.title}</h3>
-              <p className="mt-2 text-sm text-stone-500">{f.desc}</p>
+              <h3 className="text-lg font-semibold text-stone-900">{feature.title}</h3>
+              <p className="mt-2 text-sm text-stone-500">{feature.desc}</p>
             </div>
           ))}
         </div>
