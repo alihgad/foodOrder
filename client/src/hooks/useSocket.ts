@@ -37,7 +37,7 @@ export function useSocket(userId?: string, onNotification?: (data: Notification)
 
     socketRef.current?.disconnect();
 
-    const socketUrl = process.env.NEXT_PUBLIC_SOCKET_URL;
+    const socketUrl = process.env.NEXT_PUBLIC_SOCKET_URL || process.env.NEXT_PUBLIC_API_URL?.replace(/\/api$/, "");
     const socketOptions = {
       auth: { token },
       path: "/socket.io",
@@ -54,6 +54,7 @@ export function useSocket(userId?: string, onNotification?: (data: Notification)
     });
 
     socket.on("notification", (data: Notification) => {
+      console.log(`[socket-client] received notification user=${userId}:`, data);
       callbackRef.current?.(data);
     });
 
