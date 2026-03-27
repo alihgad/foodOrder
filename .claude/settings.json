@@ -1,0 +1,7 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(grep -n \"deliveryFee\\\\|Delivery Fee\" /c/Users/Ali/OneDrive/Desktop/order/client/src/app/admin/sessions/[id]/page.tsx)"
+    ]
+  }
+}

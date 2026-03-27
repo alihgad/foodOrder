@@ -184,8 +184,8 @@ export default function SessionDetailPage({ params }: { params: Promise<{ id: st
     if (!session || !myOrder || !paymentScreenshot) return;
     setSubmittingPayment(true);
     try {
-      const orderCount = session._count?.orders ?? 0;
-      const feePerPerson = orderCount > 0 ? (session.deliveryFee || 0) / orderCount : 0;
+      const orderCount = session._count?.orders ?? 1;
+      const feePerPerson = session.deliveryFee && orderCount > 0 ? Math.ceil(session.deliveryFee / orderCount) : 0;
       const orderTotal = cart.reduce((sum, c) => sum + c.price * c.quantity, 0) + feePerPerson;
       const formData = new FormData();
       formData.append("method", "INSTAPAY");
@@ -206,8 +206,8 @@ export default function SessionDetailPage({ params }: { params: Promise<{ id: st
     if (!session || !myOrder) return;
     setSubmittingPayment(true);
     try {
-      const orderCount = session._count?.orders ?? 0;
-      const feePerPerson = orderCount > 0 ? (session.deliveryFee || 0) / orderCount : 0;
+      const orderCount = session._count?.orders ?? 1;
+      const feePerPerson = session.deliveryFee && orderCount > 0 ? Math.ceil(session.deliveryFee / orderCount) : 0;
       const orderTotal = cart.reduce((sum, c) => sum + c.price * c.quantity, 0) + feePerPerson;
       const formData = new FormData();
       formData.append("method", "CASH");
@@ -256,7 +256,7 @@ export default function SessionDetailPage({ params }: { params: Promise<{ id: st
     yourCart: lang === "ar" ? "سلتك" : "Your Cart",
     noItemsYet: lang === "ar" ? "لا توجد أصناف بعد" : "No items yet",
     subtotal: lang === "ar" ? "الإجمالي الفرعي" : "Subtotal",
-    deliveryPerPerson: lang === "ar" ? "التوصيل للفرد" : "Delivery (per person)",
+    deliveryPerPerson: lang === "ar" ? "رسوم التوصيل" : "Delivery Fee",
     total: lang === "ar" ? "الإجمالي" : "Total",
     specialRequests: lang === "ar" ? "ملاحظات خاصة..." : "Special requests...",
     updateOrder: lang === "ar" ? "تحديث الطلب" : "Update Order",
@@ -268,6 +268,7 @@ export default function SessionDetailPage({ params }: { params: Promise<{ id: st
     screenshotSent: lang === "ar" ? "تم إرسال الصورة" : "Screenshot sent",
     cash: lang === "ar" ? "نقدًا" : "Cash",
     waitingForAdmin: lang === "ar" ? "بانتظار الإدارة" : "waiting for admin",
+    waitingForDeliveryFee: lang === "ar" ? "بانتظار إضافة رسوم التوصيل من الإدارة" : "Waiting for admin to set delivery fee",
     payForOrder: lang === "ar" ? "ادفع طلبك" : "Pay for your order",
     payInstapay: lang === "ar" ? "الدفع عبر إنستا باي" : "Pay via InstaPay",
     payCash: lang === "ar" ? "الدفع نقدًا" : "Pay Cash",
@@ -566,13 +567,13 @@ export default function SessionDetailPage({ params }: { params: Promise<{ id: st
                             <Truck className="h-3.5 w-3.5" />
                             {text.deliveryPerPerson}
                           </span>
-                          <span className="font-medium text-stone-900">{formatCurrency(session.deliveryFee / (session._count?.orders ?? 1))}</span>
+                          <span className="font-medium text-stone-900">{formatCurrency(Math.ceil(session.deliveryFee / (session._count?.orders ?? 1)))}</span>
                         </div>
                       )}
                       <div className="flex items-center justify-between pt-1.5 border-t border-stone-50">
                         <span className="font-semibold text-stone-700">{text.total}</span>
                         <span className="text-lg font-bold text-stone-900">
-                          {formatCurrency(totalCartPrice + ((session._count?.orders ?? 0) > 0 ? (session.deliveryFee || 0) / (session._count?.orders ?? 1) : 0))}
+                          {formatCurrency(totalCartPrice + (session.deliveryFee && (session._count?.orders ?? 0) > 0 ? Math.ceil(session.deliveryFee / (session._count?.orders ?? 1)) : 0))}
                         </span>
                       </div>
                     </div>
@@ -633,6 +634,10 @@ export default function SessionDetailPage({ params }: { params: Promise<{ id: st
                       <p className="text-xs text-amber-600 mt-0.5">
                         {myOrder.paymentMethod === "INSTAPAY" ? text.screenshotSent : text.cash} - {text.waitingForAdmin}
                       </p>
+                    </div>
+                  ) : session.deliveryFee === null ? (
+                    <div className="rounded-lg bg-amber-50 border border-amber-200 px-3 py-2">
+                      <p className="text-sm font-medium text-amber-700">{text.waitingForDeliveryFee}</p>
                     </div>
                   ) : (
                     <div className="space-y-2">

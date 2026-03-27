@@ -57,6 +57,13 @@ export default function AdminSessionPage({ params }: { params: Promise<{ id: str
       const nextSession = sessData.session;
       setSession(nextSession);
       setSummary(summData.summary);
+      setPaymentAmounts(
+        Object.fromEntries(
+          summData.summary.orders
+            .filter((o: any) => o.paidAmount != null)
+            .map((o: any) => [o.id, String(o.paidAmount)])
+        )
+      );
       setGroups(groupData.groups);
       setSelectedGroupId(nextSession.menuGroup?.id || "");
       setDeliveryFee(nextSession.deliveryFee != null ? String(nextSession.deliveryFee) : "");
@@ -231,6 +238,7 @@ export default function AdminSessionPage({ params }: { params: Promise<{ id: str
     }
   };
 
+
   if (authLoading || loading || !session) {
     return (
       <div className="flex h-96 items-center justify-center">
@@ -358,6 +366,12 @@ export default function AdminSessionPage({ params }: { params: Promise<{ id: str
                       <span>{item.menuItem.price ? formatCurrency(item.menuItem.price * item.quantity) : ""}</span>
                     </div>
                   ))}
+                  {session.deliveryFee != null && session.deliveryFee > 0 && summary.orders.length > 0 && (
+                    <div className="mt-2 flex justify-between text-xs text-stone-400 border-t border-stone-50 pt-2">
+                      <span className="flex items-center gap-1"><Truck className="h-3 w-3" />{text.deliveryPerPerson}</span>
+                      <span>{formatCurrency(Math.ceil(session.deliveryFee / summary.orders.length))}</span>
+                    </div>
+                  )}
                 </div>
               ))
             ) : (
@@ -557,31 +571,63 @@ export default function AdminSessionPage({ params }: { params: Promise<{ id: str
                     <span>{item.menuItem.price ? formatCurrency(item.menuItem.price * item.quantity) : ""}</span>
                   </div>
                 ))}
-
-                <div className="mt-4 flex flex-wrap items-end gap-3 border-t border-stone-100 pt-4">
-                  <div>
-                    <label className="mb-1 block text-xs font-medium text-stone-500">{text.paidAmount}</label>
-                    <input
-                      type="number"
-                      step="0.01"
-                      min="0"
-                      value={paymentAmounts[order.id] || ""}
-                      onChange={(e) => setPaymentAmounts((prev) => ({ ...prev, [order.id]: e.target.value }))}
-                      className="input-base w-32 text-sm"
-                    />
+                {session.deliveryFee != null && session.deliveryFee > 0 && summary.orders.length > 0 && (
+                  <div className="mt-2 flex justify-between text-xs text-stone-400 border-t border-stone-50 pt-2">
+                    <span className="flex items-center gap-1"><Truck className="h-3 w-3" />{text.deliveryPerPerson}</span>
+                    <span>{formatCurrency(Math.ceil(session.deliveryFee / summary.orders.length))}</span>
                   </div>
-                  {order.paymentStatus === "PENDING" && (
-                    <>
-                      <button onClick={() => handleConfirmPayment(order.id, "PAID")} disabled={processingPaymentId === order.id} className="rounded-lg bg-emerald-50 px-4 py-2 text-sm font-medium text-emerald-700 hover:bg-emerald-100 transition-colors">{text.confirm}</button>
-                      <button onClick={() => handleConfirmPayment(order.id, "UNPAID")} disabled={processingPaymentId === order.id} className="rounded-lg bg-red-50 px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-100 transition-colors">{text.reject}</button>
-                    </>
-                  )}
-                  <button onClick={() => handleAdminMarkPaid(order.id)} disabled={processingPaymentId === order.id} className="rounded-lg bg-brand-50 px-4 py-2 text-sm font-medium text-brand-700 hover:bg-brand-100 transition-colors">{text.markPaid}</button>
-                </div>
+                )}
+
+                {order.paymentMethod && (
+                  <div className="mt-3 flex items-center gap-2 text-xs text-stone-500">
+                    <span className="font-medium">{text.paymentMethod}:</span>
+                    <span className="rounded-full bg-stone-100 px-2 py-0.5 font-semibold text-stone-700">{order.paymentMethod}</span>
+                    {order.paymentScreenshot && (
+                      <a href={getImageUrl(order.paymentScreenshot)!} target="_blank" rel="noopener noreferrer" className="ml-1 text-brand-600 underline hover:text-brand-800">
+                        {text.viewScreenshot}
+                      </a>
+                    )}
+                  </div>
+                )}
+
+                {order.paymentStatus !== "PAID" && (
+                  <div className="mt-4 flex flex-wrap items-end gap-3 border-t border-stone-100 pt-4">
+                    <div>
+                      <label className="mb-1 block text-xs font-medium text-stone-500">{text.paidAmount}</label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        value={paymentAmounts[order.id] || ""}
+                        onChange={(e) => setPaymentAmounts((prev) => ({ ...prev, [order.id]: e.target.value }))}
+                        className="input-base w-32 text-sm"
+                      />
+                    </div>
+                    {order.paymentStatus === "PENDING" && (
+                      <>
+                        <button onClick={() => handleConfirmPayment(order.id, "PAID")} disabled={processingPaymentId === order.id} className="rounded-lg bg-emerald-50 px-4 py-2 text-sm font-medium text-emerald-700 hover:bg-emerald-100 transition-colors">{text.confirm}</button>
+                        <button onClick={() => handleConfirmPayment(order.id, "UNPAID")} disabled={processingPaymentId === order.id} className="rounded-lg bg-red-50 px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-100 transition-colors">{text.reject}</button>
+                      </>
+                    )}
+                    {order.paymentStatus === "UNPAID" && (
+                      <button onClick={() => handleAdminMarkPaid(order.id)} disabled={processingPaymentId === order.id} className="rounded-lg bg-brand-50 px-4 py-2 text-sm font-medium text-brand-700 hover:bg-brand-100 transition-colors">{text.markPaid}</button>
+                    )}
+                  </div>
+                )}
               </div>
             ))
           ) : (
             <EmptyText text={text.noOrders} />
+          )}
+
+          {summary?.orders?.length > 0 && session.deliveryFee != null && (
+            <div className="flex items-center justify-between rounded-2xl border border-brand-200 bg-brand-50 px-6 py-4">
+              <span className="flex items-center gap-2 font-semibold text-brand-800">
+                <Truck className="h-4 w-4" />
+                {text.deliveryFee}
+              </span>
+              <span className="text-lg font-bold text-brand-900">{formatCurrency(session.deliveryFee)}</span>
+            </div>
           )}
         </div>
       )}

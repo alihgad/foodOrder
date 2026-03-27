@@ -27,6 +27,9 @@ const arabicFont = localFont({
 export const metadata: Metadata = {
   title: "FoodOrder - Team Food Ordering Made Easy",
   description: "Order food together with your team",
+  icons: {
+    icon: "/favicon.svg",
+  },
 };
 
 export default function RootLayout({
