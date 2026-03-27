@@ -2,6 +2,7 @@ import { Router, Response } from "express";
 import prisma from "../lib/prisma";
 import { authenticate, requireAdmin, AuthRequest } from "../middleware/auth";
 import { emitToUser, getActiveSocketCount } from "../lib/socket";
+import { sendPushToMany } from "../lib/pushNotification";
 
 const router = Router();
 
@@ -52,6 +53,7 @@ router.get("/", authenticate, async (_req: AuthRequest, res: Response) => {
 
 router.get("/:id", authenticate, async (req: AuthRequest, res: Response) => {
   try {
+    const isAdmin = req.user!.role === "ADMIN";
     const session = await prisma.foodSession.findUnique({
       where: { id: req.params.id as string },
       include: {
@@ -60,21 +62,14 @@ router.get("/:id", authenticate, async (req: AuthRequest, res: Response) => {
           include: {
             items: { orderBy: { category: "asc" } },
             requests: {
+              where: isAdmin ? undefined : { userId: req.user!.id },
               include: { user: { select: { id: true, name: true, photo: true } } },
               orderBy: { createdAt: "desc" },
             },
           },
         },
-        polls: {
-          include: {
-            options: {
-              include: { _count: { select: { votes: true } } },
-            },
-            votes: { select: { userId: true, optionId: true } },
-          },
-          orderBy: { createdAt: "desc" },
-        },
         orders: {
+          where: { userId: req.user!.id },
           include: {
             user: { select: { id: true, name: true, photo: true } },
             items: { include: { menuItem: true } },
@@ -137,6 +132,7 @@ router.put("/:id", authenticate, requireAdmin, async (req: AuthRequest, res: Res
         sessionId: session.id,
       }));
       await prisma.notification.createMany({ data: notifData });
+      const userIds = users.map((u: { id: string }) => u.id);
       for (const u of users) {
         emitToUser(u.id, "notification", {
           type: "DELIVERY_FEE",
@@ -145,6 +141,11 @@ router.put("/:id", authenticate, requireAdmin, async (req: AuthRequest, res: Res
           sessionId: session.id,
         });
       }
+      await sendPushToMany(userIds, {
+        title: "Delivery Fee Added",
+        body: `A delivery fee of ${feeAmount} EGP has been added to session: ${session.title}`,
+        data: { sessionId: session.id },
+      });
     }
 
     res.json({ session });
@@ -206,6 +207,11 @@ router.post("/:id/notify", authenticate, requireAdmin, async (req: AuthRequest, 
         sessionId: session.id,
       });
     }
+
+    await sendPushToMany(
+      users.map((u: { id: string }) => u.id),
+      { title: "It's Food Time!", body: message, data: { sessionId: session.id } }
+    );
 
     res.json({ success: true, notified: users.length, liveDelivered, offlineUsers });
   } catch (err) {

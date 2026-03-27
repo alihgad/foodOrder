@@ -67,6 +67,11 @@ export const config = {
   isAllowedOrigin: (origin: string | undefined) =>
     isAllowedOrigin(origin, clientUrls, !isProduction),
   uploadsDir: process.env.UPLOADS_DIR || "uploads",
+  firebase: {
+    projectId: process.env.FIREBASE_PROJECT_ID || "",
+    clientEmail: process.env.FIREBASE_CLIENT_EMAIL || "",
+    privateKey: (process.env.FIREBASE_PRIVATE_KEY || "").replace(/\\n/g, "\n"),
+  },
   smtp: {
     host: process.env.SMTP_HOST || "smtp.gmail.com",
     port: parsePort(process.env.SMTP_PORT, 587),

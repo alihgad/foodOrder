@@ -6,14 +6,16 @@ const router = Router();
 
 router.get("/", authenticate, async (req: AuthRequest, res: Response) => {
   try {
-    const notifications = await prisma.notification.findMany({
-      where: { userId: req.user!.id },
-      orderBy: { createdAt: "desc" },
-      take: 20,
-    });
-    const unreadCount = await prisma.notification.count({
-      where: { userId: req.user!.id, read: false },
-    });
+    const [notifications, unreadCount] = await Promise.all([
+      prisma.notification.findMany({
+        where: { userId: req.user!.id },
+        orderBy: { createdAt: "desc" },
+        take: 20,
+      }),
+      prisma.notification.count({
+        where: { userId: req.user!.id, read: false },
+      }),
+    ]);
     res.json({ notifications, unreadCount });
   } catch (err) {
     console.error(err);

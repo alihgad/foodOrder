@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import {
   BookOpen,
@@ -31,6 +31,22 @@ export default function MenusPage() {
   const [lightbox, setLightbox] = useState<number | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
 
+  const clearImagePreview = useCallback(() => {
+    if (imagePreview) {
+      URL.revokeObjectURL(imagePreview);
+    }
+    setImage(null);
+    setImagePreview(null);
+  }, [imagePreview]);
+
+  useEffect(() => {
+    return () => {
+      if (imagePreview) {
+        URL.revokeObjectURL(imagePreview);
+      }
+    };
+  }, [imagePreview]);
+
   useEffect(() => {
     if (!authLoading && !user) {
       router.push("/login");
@@ -47,6 +63,9 @@ export default function MenusPage() {
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
+      if (imagePreview) {
+        URL.revokeObjectURL(imagePreview);
+      }
       setImage(file);
       setImagePreview(URL.createObjectURL(file));
     }
@@ -67,8 +86,7 @@ export default function MenusPage() {
       setMenus((prev) => [menu, ...prev]);
       setShowUpload(false);
       setName("");
-      setImage(null);
-      setImagePreview(null);
+      clearImagePreview();
       toast("Menu uploaded!");
     } catch (err: any) {
       toast(err.message || "Upload failed", "error");
@@ -205,8 +223,7 @@ export default function MenusPage() {
                 onClick={() => {
                   setShowUpload(false);
                   setName("");
-                  setImage(null);
-                  setImagePreview(null);
+                  clearImagePreview();
                 }}
                 className="rounded-lg p-1.5 text-stone-400 hover:bg-stone-100 hover:text-stone-600 transition-colors"
               >
@@ -243,8 +260,7 @@ export default function MenusPage() {
                     <button
                       type="button"
                       onClick={() => {
-                        setImage(null);
-                        setImagePreview(null);
+                        clearImagePreview();
                       }}
                       className="absolute top-2 right-2 rounded-lg bg-white/90 p-1.5 text-stone-500 hover:text-red-600 shadow-sm transition-colors"
                     >
@@ -276,8 +292,7 @@ export default function MenusPage() {
                   onClick={() => {
                     setShowUpload(false);
                     setName("");
-                    setImage(null);
-                    setImagePreview(null);
+                    clearImagePreview();
                   }}
                   className="btn-secondary flex-1 text-sm"
                 >

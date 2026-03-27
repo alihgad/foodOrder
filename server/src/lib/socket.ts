@@ -2,6 +2,7 @@ import { Server as HttpServer } from "http";
 import { Server, Socket } from "socket.io";
 import jwt from "jsonwebtoken";
 import { config } from "../config";
+import prisma from "./prisma";
 
 type JwtPayload = { id: string };
 type SocketEvent = "notification";
@@ -47,7 +48,7 @@ export function initSocket(httpServer: HttpServer) {
     },
   });
 
-  io.use((socket, next) => {
+  io.use(async (socket, next) => {
     const token = socket.handshake.auth.token;
     if (!token || typeof token !== "string") {
       return next(new Error("No token"));
@@ -55,6 +56,21 @@ export function initSocket(httpServer: HttpServer) {
 
     try {
       const decoded = jwt.verify(token, config.jwtSecret) as JwtPayload;
+      const user = await prisma.user.findUnique({
+        where: { id: decoded.id },
+        select: { id: true, banned: true, isVerified: true },
+      });
+
+      if (!user) {
+        return next(new Error("User not found"));
+      }
+      if (user.banned) {
+        return next(new Error("Account is banned"));
+      }
+      if (!user.isVerified) {
+        return next(new Error("Email not verified"));
+      }
+
       (socket as AuthenticatedSocket).userId = decoded.id;
       console.log(`[socket] authenticated user=${decoded.id}`);
       next();

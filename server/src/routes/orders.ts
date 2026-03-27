@@ -4,8 +4,35 @@ import path from "path";
 import prisma from "../lib/prisma";
 import { authenticate, requireAdmin, AuthRequest } from "../middleware/auth";
 import { upload } from "../middleware/upload";
+import { sendPushToUser } from "../lib/pushNotification";
 
 const router = Router();
+
+function normalizeOrderItems(items: unknown) {
+  if (!Array.isArray(items) || items.length === 0) {
+    return { error: "At least one item is required" as const };
+  }
+
+  const normalized = [];
+  for (const item of items) {
+    const entry = item as { menuItemId?: string; quantity?: number; notes?: string };
+    const quantity = entry.quantity ?? 1;
+    if (!entry.menuItemId || typeof entry.menuItemId !== "string") {
+      return { error: "Each item must include a valid menuItemId" as const };
+    }
+    if (!Number.isInteger(quantity) || quantity < 1) {
+      return { error: "Each item quantity must be a positive integer" as const };
+    }
+
+    normalized.push({
+      menuItemId: entry.menuItemId,
+      quantity,
+      notes: entry.notes || null,
+    });
+  }
+
+  return { items: normalized };
+}
 
 router.post(
   "/sessions/:sessionId/orders",
@@ -13,16 +40,30 @@ router.post(
   async (req: AuthRequest, res: Response) => {
     try {
       const { items, notes } = req.body;
-      if (!items || !Array.isArray(items) || items.length === 0) {
-        res.status(400).json({ error: "At least one item is required" });
+      const normalized = normalizeOrderItems(items);
+      if ("error" in normalized) {
+        res.status(400).json({ error: normalized.error });
         return;
       }
 
       const session = await prisma.foodSession.findUnique({
         where: { id: req.params.sessionId as string },
       });
-      if (!session || session.status === "CLOSED") {
+      if (!session || session.status === "CLOSED" || !session.menuGroupId) {
         res.status(400).json({ error: "Session not found or closed" });
+        return;
+      }
+
+      const menuItems = await prisma.menuItem.findMany({
+        where: {
+          groupId: session.menuGroupId,
+          id: { in: normalized.items.map((item) => item.menuItemId) },
+        },
+        select: { id: true },
+      });
+      const validItemIds = new Set(menuItems.map((item) => item.id));
+      if (normalized.items.some((item) => !validItemIds.has(item.menuItemId))) {
+        res.status(400).json({ error: "One or more items do not belong to this session menu" });
         return;
       }
 
@@ -42,13 +83,7 @@ router.post(
           data: {
             notes: notes || null,
             items: {
-              create: items.map(
-                (item: { menuItemId: string; quantity?: number; notes?: string }) => ({
-                  menuItemId: item.menuItemId,
-                  quantity: item.quantity || 1,
-                  notes: item.notes || null,
-                })
-              ),
+              create: normalized.items,
             },
           },
           include: { items: { include: { menuItem: true } } },
@@ -61,13 +96,7 @@ router.post(
             userId: req.user!.id,
             notes: notes || null,
             items: {
-              create: items.map(
-                (item: { menuItemId: string; quantity?: number; notes?: string }) => ({
-                  menuItemId: item.menuItemId,
-                  quantity: item.quantity || 1,
-                  notes: item.notes || null,
-                })
-              ),
+              create: normalized.items,
             },
           },
           include: { items: { include: { menuItem: true } } },
@@ -113,36 +142,84 @@ router.get(
   async (req: AuthRequest, res: Response) => {
     try {
       const sessionId = req.params.sessionId as string;
-      const orders = await prisma.order.findMany({
-        where: { sessionId },
-        include: {
-          user: { select: { id: true, name: true, photo: true } },
-          items: { include: { menuItem: true } },
-        },
-      });
-
-      const totalUsers = await prisma.user.count({
-        where: { banned: false, isVerified: true, role: "USER" },
-      });
+      const [orders, totalUsers, groupedItems] = await Promise.all([
+        prisma.order.findMany({
+          where: { sessionId },
+          orderBy: { createdAt: "desc" },
+          select: {
+            id: true,
+            sessionId: true,
+            userId: true,
+            notes: true,
+            paymentStatus: true,
+            paymentMethod: true,
+            paidAmount: true,
+            paymentScreenshot: true,
+            createdAt: true,
+            updatedAt: true,
+            user: { select: { id: true, name: true, photo: true } },
+            items: {
+              select: {
+                id: true,
+                orderId: true,
+                menuItemId: true,
+                quantity: true,
+                notes: true,
+                menuItem: {
+                  select: {
+                    id: true,
+                    groupId: true,
+                    name: true,
+                    description: true,
+                    price: true,
+                    category: true,
+                    image: true,
+                  },
+                },
+              },
+            },
+          },
+        }),
+        prisma.user.count({
+          where: { banned: false, isVerified: true, role: "USER" },
+        }),
+        prisma.orderItem.groupBy({
+          by: ["menuItemId"],
+          where: { order: { sessionId } },
+          _sum: { quantity: true },
+        }),
+      ]);
       const orderedUsers = orders.length;
 
-      const itemCounts: Record<string, { name: string; count: number; price: number }> = {};
-      let totalCost = 0;
+      const menuItemDetails = groupedItems.length
+        ? await prisma.menuItem.findMany({
+            where: { id: { in: groupedItems.map((item) => item.menuItemId) } },
+            select: { id: true, name: true, price: true },
+          })
+        : [];
 
-      for (const order of orders) {
-        for (const item of order.items) {
-          const key = item.menuItemId;
-          if (!itemCounts[key]) {
-            itemCounts[key] = {
-              name: item.menuItem.name,
-              count: 0,
-              price: item.menuItem.price || 0,
-            };
-          }
-          itemCounts[key].count += item.quantity;
-          totalCost += (item.menuItem.price || 0) * item.quantity;
-        }
-      }
+      const menuItemById = new Map(
+        menuItemDetails.map((item) => [
+          item.id,
+          { name: item.name, price: item.price || 0 },
+        ])
+      );
+
+      const itemBreakdown = groupedItems
+        .map((item) => {
+          const menuItem = menuItemById.get(item.menuItemId);
+          return {
+            name: menuItem?.name || "Unknown item",
+            count: item._sum.quantity || 0,
+            price: menuItem?.price || 0,
+          };
+        })
+        .sort((a, b) => b.count - a.count);
+
+      const totalCost = itemBreakdown.reduce(
+        (sum, item) => sum + item.price * item.count,
+        0
+      );
 
       res.json({
         summary: {
@@ -150,7 +227,7 @@ router.get(
           orderedUsers,
           pendingUsers: totalUsers - orderedUsers,
           totalCost,
-          itemBreakdown: Object.values(itemCounts).sort((a, b) => b.count - a.count),
+          itemBreakdown,
           orders,
         },
       });
@@ -237,6 +314,15 @@ router.put(
           items: { include: { menuItem: true } },
         },
       });
+
+      const title = status === "PAID" ? "Payment Confirmed" : "Payment Update";
+      const body = status === "PAID"
+        ? "Your payment has been confirmed!"
+        : "Your payment status has been updated.";
+      await prisma.notification.create({
+        data: { userId: order.userId, type: "PAYMENT_STATUS", title, message: body },
+      });
+      await sendPushToUser(order.userId, { title, body });
 
       res.json({ order });
     } catch (err) {

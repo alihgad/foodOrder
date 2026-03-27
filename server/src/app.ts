@@ -12,7 +12,7 @@ import menuGroupRoutes from "./routes/menu-groups";
 import notificationRoutes from "./routes/notifications";
 import restaurantMenuRoutes from "./routes/restaurant-menus";
 import settingsRoutes from "./routes/settings";
-
+import devicesRoutes from "./routes/devices";
 
 const app = express();
 
@@ -39,6 +39,7 @@ app.use("/api/menu-groups", menuGroupRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/restaurant-menus", restaurantMenuRoutes);
 app.use("/api/settings", settingsRoutes);
+app.use("/api/devices", devicesRoutes);
 
 app.get("/api/health", (_req, res) => {
   res.json({ status: "ok" });

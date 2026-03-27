@@ -4,6 +4,7 @@ import path from "path";
 import prisma from "../lib/prisma";
 import { authenticate, requireAdmin, AuthRequest } from "../middleware/auth";
 import { upload } from "../middleware/upload";
+import { sendPushToUser } from "../lib/pushNotification";
 
 const router = Router();
 
@@ -94,7 +95,23 @@ router.put("/:id", authenticate, requireAdmin, async (req: AuthRequest, res: Res
 // Delete group (admin)
 router.delete("/:id", authenticate, requireAdmin, async (req: AuthRequest, res: Response) => {
   try {
-    await prisma.menuGroup.delete({ where: { id: req.params.id as string } });
+    const group = await prisma.menuGroup.findUnique({
+      where: { id: req.params.id as string },
+      include: { items: { select: { image: true } } },
+    });
+    if (!group) {
+      res.status(404).json({ error: "Menu group not found" });
+      return;
+    }
+
+    await prisma.menuGroup.delete({ where: { id: group.id } });
+
+    for (const item of group.items) {
+      if (item.image) {
+        fs.unlink(path.join(__dirname, "../..", item.image.replace(/^\//, "")), () => {});
+      }
+    }
+
     res.json({ success: true });
   } catch (err) {
     console.error(err);
@@ -177,7 +194,21 @@ router.put(
 // Delete item (admin)
 router.delete("/items/:id", authenticate, requireAdmin, async (req: AuthRequest, res: Response) => {
   try {
-    await prisma.menuItem.delete({ where: { id: req.params.id as string } });
+    const item = await prisma.menuItem.findUnique({
+      where: { id: req.params.id as string },
+      select: { id: true, image: true },
+    });
+    if (!item) {
+      res.status(404).json({ error: "Menu item not found" });
+      return;
+    }
+
+    await prisma.menuItem.delete({ where: { id: item.id } });
+
+    if (item.image) {
+      fs.unlink(path.join(__dirname, "../..", item.image.replace(/^\//, "")), () => {});
+    }
+
     res.json({ success: true });
   } catch (err) {
     console.error(err);
@@ -222,27 +253,57 @@ router.put("/requests/:id", authenticate, requireAdmin, async (req: AuthRequest,
       return;
     }
 
-    const request = await prisma.menuItemRequest.update({
-      where: { id: req.params.id as string },
-      data: { status },
-      include: { group: true },
+    const request = await prisma.$transaction(async (tx) => {
+      const existing = await tx.menuItemRequest.findUnique({
+        where: { id: req.params.id as string },
+      });
+      if (!existing) {
+        throw new Error("REQUEST_NOT_FOUND");
+      }
+      if (existing.status !== "PENDING") {
+        throw new Error("REQUEST_ALREADY_PROCESSED");
+      }
+
+      const updatedRequest = await tx.menuItemRequest.update({
+        where: { id: existing.id },
+        data: { status },
+        include: { group: true },
+      });
+
+      if (status === "APPROVED") {
+        await tx.menuItem.create({
+          data: {
+            groupId: existing.groupId,
+            name: existing.name,
+            description: existing.description,
+            price: existing.price,
+            category: existing.category,
+          },
+        });
+      }
+
+      return updatedRequest;
     });
 
-    // If approved, create the actual menu item
-    if (status === "APPROVED") {
-      await prisma.menuItem.create({
-        data: {
-          groupId: request.groupId,
-          name: request.name,
-          description: request.description,
-          price: request.price,
-          category: request.category,
-        },
-      });
-    }
+    const notifTitle = status === "APPROVED" ? "Request Approved" : "Request Rejected";
+    const notifBody = status === "APPROVED"
+      ? `Your item "${request.name}" was approved and added to the menu!`
+      : `Your item request "${request.name}" was not approved.`;
+    await prisma.notification.create({
+      data: { userId: request.userId, type: "REQUEST_STATUS", title: notifTitle, message: notifBody },
+    });
+    await sendPushToUser(request.userId, { title: notifTitle, body: notifBody });
 
     res.json({ request });
   } catch (err) {
+    if (err instanceof Error && err.message === "REQUEST_NOT_FOUND") {
+      res.status(404).json({ error: "Request not found" });
+      return;
+    }
+    if (err instanceof Error && err.message === "REQUEST_ALREADY_PROCESSED") {
+      res.status(400).json({ error: "Request has already been processed" });
+      return;
+    }
     console.error(err);
     res.status(500).json({ error: "Failed to update request" });
   }
