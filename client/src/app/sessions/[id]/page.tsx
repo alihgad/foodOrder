@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, use } from "react";
+import { useState, useEffect, use, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
@@ -24,6 +24,7 @@ import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/context/ToastContext";
 import { api, getImageUrl } from "@/lib/api";
+import type { FoodSession, MenuItem, MenuItemRequest, Order } from "@/lib/types";
 import { cn, formatDate, formatCurrency, getInitials } from "@/lib/utils";
 
 interface CartItem {
@@ -39,12 +40,12 @@ export default function SessionDetailPage({ params }: { params: Promise<{ id: st
   const { user, loading: authLoading, isAdmin } = useAuth();
   const { toast } = useToast();
   const router = useRouter();
-  const [session, setSession] = useState<any>(null);
+  const [session, setSession] = useState<FoodSession | null>(null);
   const [loading, setLoading] = useState(true);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [orderNotes, setOrderNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [myOrder, setMyOrder] = useState<any>(null);
+  const [myOrder, setMyOrder] = useState<Order | null>(null);
   const [showRequestForm, setShowRequestForm] = useState(false);
   const [requestName, setRequestName] = useState("");
   const [requestDescription, setRequestDescription] = useState("");
@@ -57,7 +58,23 @@ export default function SessionDetailPage({ params }: { params: Promise<{ id: st
   const [submittingPayment, setSubmittingPayment] = useState(false);
   const [instapayQr, setInstapayQr] = useState<string | null>(null);
 
-  const fetchSession = async () => {
+  const clearPaymentPreview = useCallback(() => {
+    if (screenshotPreview) {
+      URL.revokeObjectURL(screenshotPreview);
+    }
+    setPaymentScreenshot(null);
+    setScreenshotPreview(null);
+  }, [screenshotPreview]);
+
+  useEffect(() => {
+    return () => {
+      if (screenshotPreview) {
+        URL.revokeObjectURL(screenshotPreview);
+      }
+    };
+  }, [screenshotPreview]);
+
+  const fetchSession = useCallback(async () => {
     try {
       const [{ session }, { settings }] = await Promise.all([
         api.getSession(id),
@@ -66,11 +83,11 @@ export default function SessionDetailPage({ params }: { params: Promise<{ id: st
       setSession(session);
       setInstapayQr(settings?.instapayQr || null);
 
-      const existing = session.orders.find((o: any) => o.userId === user?.id);
+      const existing = session.orders.find((o) => o.userId === user?.id);
       if (existing) {
         setMyOrder(existing);
         setCart(
-          existing.items.map((item: any) => ({
+          existing.items.map((item) => ({
             menuItemId: item.menuItemId,
             name: item.menuItem.name,
             price: item.menuItem.price || 0,
@@ -85,7 +102,7 @@ export default function SessionDetailPage({ params }: { params: Promise<{ id: st
       router.push("/sessions");
     }
     setLoading(false);
-  };
+  }, [id, user, toast, router]);
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -93,9 +110,9 @@ export default function SessionDetailPage({ params }: { params: Promise<{ id: st
       return;
     }
     if (user) fetchSession();
-  }, [user, authLoading]);
+  }, [user, authLoading, fetchSession]);
 
-  const addToCart = (item: any) => {
+  const addToCart = (item: MenuItem) => {
     setCart((prev) => {
       const existing = prev.find((c) => c.menuItemId === item.id);
       if (existing) {
@@ -139,7 +156,7 @@ export default function SessionDetailPage({ params }: { params: Promise<{ id: st
 
   const submitRequest = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!session.menuGroup || !requestName.trim()) return;
+    if (!session || !session.menuGroup || !requestName.trim()) return;
     setSubmittingRequest(true);
     try {
       await api.requestMenuItem(session.menuGroup.id, {
@@ -162,7 +179,7 @@ export default function SessionDetailPage({ params }: { params: Promise<{ id: st
   };
 
   const handlePayInstapay = async () => {
-    if (!myOrder || !paymentScreenshot) return;
+    if (!session || !myOrder || !paymentScreenshot) return;
     setSubmittingPayment(true);
     try {
       const orderTotal = cart.reduce((sum, c) => sum + c.price * c.quantity, 0) + (session.deliveryFee || 0);
@@ -173,8 +190,7 @@ export default function SessionDetailPage({ params }: { params: Promise<{ id: st
       await api.submitPayment(myOrder.id, formData);
       toast("Payment submitted! Waiting for admin confirmation.");
       setShowPayment(false);
-      setPaymentScreenshot(null);
-      setScreenshotPreview(null);
+      clearPaymentPreview();
       fetchSession();
     } catch (err: any) {
       toast(err.message, "error");
@@ -183,7 +199,7 @@ export default function SessionDetailPage({ params }: { params: Promise<{ id: st
   };
 
   const handlePayCash = async () => {
-    if (!myOrder) return;
+    if (!session || !myOrder) return;
     setSubmittingPayment(true);
     try {
       const orderTotal = cart.reduce((sum, c) => sum + c.price * c.quantity, 0) + (session.deliveryFee || 0);
@@ -273,8 +289,8 @@ export default function SessionDetailPage({ params }: { params: Promise<{ id: st
               </div>
             ) : (
               (() => {
-                const categories: Record<string, any[]> = {};
-                menuItems.forEach((item: any) => {
+                const categories: Record<string, MenuItem[]> = {};
+                menuItems.forEach((item) => {
                   const cat = item.category || "Other";
                   if (!categories[cat]) categories[cat] = [];
                   categories[cat].push(item);
@@ -285,7 +301,7 @@ export default function SessionDetailPage({ params }: { params: Promise<{ id: st
                       {cat}
                     </h3>
                     <div className="grid gap-3 sm:grid-cols-2">
-                      {items.map((item: any) => {
+                      {items.map((item) => {
                         const inCart = cart.find((c) => c.menuItemId === item.id);
                         return (
                           <div
@@ -410,7 +426,7 @@ export default function SessionDetailPage({ params }: { params: Promise<{ id: st
 
               {/* User's own requests */}
               {(() => {
-                const myRequests = (session.menuGroup.requests || []).filter((r: any) => r.user?.id === user?.id);
+                const myRequests = (session.menuGroup.requests || []).filter((r: MenuItemRequest) => r.user?.id === user?.id);
                 if (myRequests.length === 0) return null;
                 const statusColors: Record<string, string> = {
                   PENDING: "bg-amber-100 text-amber-700",
@@ -420,7 +436,7 @@ export default function SessionDetailPage({ params }: { params: Promise<{ id: st
                 return (
                   <div className="space-y-2">
                     <p className="text-sm font-medium text-stone-500">Your Requests</p>
-                    {myRequests.map((req: any) => (
+                    {myRequests.map((req) => (
                       <div key={req.id} className="flex items-center justify-between rounded-xl border border-stone-200 bg-white px-4 py-3">
                         <div>
                           <span className="text-sm font-medium text-stone-800">{req.name}</span>
@@ -494,7 +510,7 @@ export default function SessionDetailPage({ params }: { params: Promise<{ id: st
                         <div className="flex items-center justify-between text-sm">
                           <span className="flex items-center gap-1 text-stone-500">
                             <Truck className="h-3.5 w-3.5" />
-                            Delivery
+                            Delivery (per person)
                           </span>
                           <span className="font-medium text-stone-900">{formatCurrency(session.deliveryFee)}</span>
                         </div>
@@ -620,6 +636,7 @@ export default function SessionDetailPage({ params }: { params: Promise<{ id: st
                         onChange={(e) => {
                           const file = e.target.files?.[0];
                           if (file) {
+                            if (screenshotPreview) URL.revokeObjectURL(screenshotPreview);
                             setPaymentScreenshot(file);
                             setScreenshotPreview(URL.createObjectURL(file));
                           }
@@ -629,7 +646,7 @@ export default function SessionDetailPage({ params }: { params: Promise<{ id: st
                   </div>
                   <div className="flex gap-2">
                     <button
-                      onClick={() => { setShowPayment(false); setPaymentScreenshot(null); setScreenshotPreview(null); }}
+                      onClick={() => { setShowPayment(false); clearPaymentPreview(); }}
                       className="btn-secondary flex-1 text-sm"
                     >
                       Cancel

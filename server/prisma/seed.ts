@@ -121,7 +121,7 @@ async function main() {
   });
 
   console.log("Seeded successfully!");
-  console.log(`\nAdmin login:  ali@foodorder.com / password123`);
+  console.log(`\nAdmin login:  alihgad2@gmail.com / password123`);
   console.log(`Test users:   sara@example.com / password123`);
   console.log(`              omar@example.com / password123`);
   console.log(`              layla@example.com / password123`);

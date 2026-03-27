@@ -78,6 +78,14 @@ router.post("/polls/:id/vote", authenticate, async (req: AuthRequest, res: Respo
       return;
     }
 
+    const option = await prisma.pollOption.findFirst({
+      where: { id: optionId, pollId: poll.id },
+    });
+    if (!option) {
+      res.status(400).json({ error: "Invalid option for this poll" });
+      return;
+    }
+
     const vote = await prisma.pollVote.upsert({
       where: {
         pollId_userId: { pollId: req.params.id as string, userId: req.user!.id },

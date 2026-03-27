@@ -36,6 +36,15 @@ export const authenticate = async (
       return;
     }
 
+    if (user.banned) {
+      res.status(403).json({ error: "Account is banned" });
+      return;
+    }
+    if (!user.isVerified) {
+      res.status(403).json({ error: "Email not verified" });
+      return;
+    }
+
     req.user = { id: user.id, email: user.email, role: user.role };
     next();
   } catch {

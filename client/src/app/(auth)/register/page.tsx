@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { UtensilsCrossed, Mail, Lock, User, Building, Camera, ArrowRight, CheckCircle, Eye, EyeOff } from "lucide-react";
@@ -25,10 +25,19 @@ export default function RegisterPage() {
   const { toast } = useToast();
   const router = useRouter();
 
+  useEffect(() => {
+    return () => {
+      if (photoPreview) {
+        URL.revokeObjectURL(photoPreview);
+      }
+    };
+  }, [photoPreview]);
+
   const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
       setPhoto(file);
+      if (photoPreview) URL.revokeObjectURL(photoPreview);
       setPhotoPreview(URL.createObjectURL(file));
     }
   };

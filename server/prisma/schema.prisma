@@ -88,6 +88,8 @@ model Token {
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   expiresAt DateTime
   createdAt DateTime  @default(now())
+
+  @@index([userId])
 }
 
 model MenuGroup {
@@ -95,7 +97,7 @@ model MenuGroup {
   name        String
   description String?
   createdById String
-  createdBy   User     @relation(fields: [createdById], references: [id])
+  createdBy   User     @relation(fields: [createdById], references: [id], onDelete: Cascade)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -129,6 +131,9 @@ model MenuItemRequest {
   category    String?
   status      RequestStatus @default(PENDING)
   createdAt   DateTime      @default(now())
+
+  @@index([groupId])
+  @@index([userId])
 }
 
 model FoodSession {
@@ -138,7 +143,7 @@ model FoodSession {
   status      SessionStatus @default(ACTIVE)
   deliveryFee Float?
   createdById String
-  createdBy   User          @relation(fields: [createdById], references: [id])
+  createdBy   User          @relation(fields: [createdById], references: [id], onDelete: Cascade)
   menuGroupId String?
   menuGroup   MenuGroup?    @relation(fields: [menuGroupId], references: [id])
   createdAt   DateTime      @default(now())
@@ -177,9 +182,10 @@ model PollVote {
   optionId String
   option   PollOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
   userId   String
-  user     User       @relation(fields: [userId], references: [id])
+  user     User       @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([pollId, userId])
+  @@index([userId])
 }
 
 model Order {
@@ -187,7 +193,7 @@ model Order {
   sessionId         String
   session           FoodSession    @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   userId            String
-  user              User           @relation(fields: [userId], references: [id])
+  user              User           @relation(fields: [userId], references: [id], onDelete: Cascade)
   notes             String?
   paymentStatus     PaymentStatus  @default(UNPAID)
   paymentMethod     PaymentMethod?
@@ -199,6 +205,8 @@ model Order {
   items OrderItem[]
 
   @@unique([sessionId, userId])
+  @@index([sessionId])
+  @@index([userId])
 }
 
 model OrderItem {
@@ -220,11 +228,14 @@ model AppSettings {
 model Notification {
   id        String   @id @default(uuid())
   userId    String
-  user      User     @relation(fields: [userId], references: [id])
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   type      String
   title     String
   message   String
   sessionId String?
   read      Boolean  @default(false)
   createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([sessionId])
 }

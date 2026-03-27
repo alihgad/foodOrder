@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import {
   Vote,
@@ -28,7 +28,7 @@ export default function PollsPage() {
   const [options, setOptions] = useState(["", ""]);
   const [submitting, setSubmitting] = useState(false);
 
-  const fetchPolls = async () => {
+  const fetchPolls = useCallback(async () => {
     try {
       const data = await api.getPolls();
       setPolls(data.polls);
@@ -37,7 +37,7 @@ export default function PollsPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [toast]);
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -45,7 +45,7 @@ export default function PollsPage() {
       return;
     }
     if (user) fetchPolls();
-  }, [user, authLoading]);
+  }, [user, authLoading, fetchPolls, router]);
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();

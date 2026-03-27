@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, use } from "react";
+import { useEffect, useMemo, useState, use, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -118,7 +118,7 @@ export default function AdminSessionPage({ params }: { params: Promise<{ id: str
     setProcessingPaymentId(null);
   };
 
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     try {
       const [sessData, summData, groupData] = await Promise.all([
         api.getSession(id),
@@ -156,7 +156,7 @@ export default function AdminSessionPage({ params }: { params: Promise<{ id: str
     } finally {
       setLoading(false);
     }
-  };
+  }, [id, user, toast]);
 
   useEffect(() => {
     if (!authLoading && (!user || !isAdmin)) {
@@ -166,7 +166,7 @@ export default function AdminSessionPage({ params }: { params: Promise<{ id: str
     if (user) {
       fetchData();
     }
-  }, [user, authLoading, isAdmin, router]);
+  }, [user, authLoading, isAdmin, router, fetchData]);
 
   const menuItems = useMemo(() => session?.menuGroup?.items ?? [], [session]);
   const groupedMenuItems = useMemo(() => {

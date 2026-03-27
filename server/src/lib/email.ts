@@ -1,6 +1,10 @@
 import nodemailer from "nodemailer";
 import { config } from "../config";
 
+function escapeHtml(str: string): string {
+  return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
 const transporter = nodemailer.createTransport({
   host: config.smtp.host,
   port: config.smtp.port,
@@ -69,7 +73,7 @@ export async function sendVerificationEmail(
   const url = `${config.clientUrls[0]}/verify-email?token=${token}`;
 
   const content = `
-    <h1 style="margin: 0 0 8px; font-size: 22px; font-weight: 700; color: #1c1917;">Welcome, ${name}!</h1>
+    <h1 style="margin: 0 0 8px; font-size: 22px; font-weight: 700; color: #1c1917;">Welcome, ${escapeHtml(name)}!</h1>
     <p style="margin: 0 0 24px; font-size: 15px; color: #57534e; line-height: 1.6;">
       Thanks for joining FoodOrder. Verify your email to start ordering with your team.
     </p>
@@ -112,7 +116,7 @@ export async function sendPasswordResetEmail(
   const content = `
     <h1 style="margin: 0 0 8px; font-size: 22px; font-weight: 700; color: #1c1917;">Reset Your Password</h1>
     <p style="margin: 0 0 24px; font-size: 15px; color: #57534e; line-height: 1.6;">
-      Hi ${name}, we received a request to reset your password. Click the button below to choose a new one.
+      Hi ${escapeHtml(name)}, we received a request to reset your password. Click the button below to choose a new one.
     </p>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
       <tr>

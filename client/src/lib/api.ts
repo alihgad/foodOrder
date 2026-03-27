@@ -1,3 +1,17 @@
+import type {
+  AppSettings,
+  FoodSession,
+  MenuGroup,
+  MenuItem,
+  MenuItemRequest,
+  Notification,
+  Order,
+  Poll,
+  RestaurantMenu,
+  SessionSummary,
+  User,
+} from "./types";
+
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "/api";
 
 class ApiClient {
@@ -54,14 +68,14 @@ class ApiClient {
   }
 
   login(email: string, password: string) {
-    return this.request<{ user: any; token: string }>("/auth/login", {
+    return this.request<{ user: User; token: string }>("/auth/login", {
       method: "POST",
       body: JSON.stringify({ email, password }),
     });
   }
 
   getMe() {
-    return this.request<{ user: any }>("/auth/me");
+    return this.request<{ user: User }>("/auth/me");
   }
 
   verifyEmail(token: string) {
@@ -94,22 +108,22 @@ class ApiClient {
 
   // Users
   getUsers() {
-    return this.request<{ users: any[] }>("/users");
+    return this.request<{ users: User[] }>("/users");
   }
 
   updateProfile(formData: FormData) {
-    return this.request<{ user: any }>("/users/profile", {
+    return this.request<{ user: User }>("/users/profile", {
       method: "PUT",
       body: formData,
     });
   }
 
   banUser(id: string) {
-    return this.request<{ user: any }>(`/users/${id}/ban`, { method: "PUT" });
+    return this.request<{ user: User }>(`/users/${id}/ban`, { method: "PUT" });
   }
 
   unbanUser(id: string) {
-    return this.request<{ user: any }>(`/users/${id}/unban`, { method: "PUT" });
+    return this.request<{ user: User }>(`/users/${id}/unban`, { method: "PUT" });
   }
 
   deleteUser(id: string) {
@@ -118,22 +132,22 @@ class ApiClient {
 
   // Sessions
   createSession(data: { title: string; description?: string; menuGroupId?: string }) {
-    return this.request<{ session: any }>("/sessions", {
+    return this.request<{ session: FoodSession }>("/sessions", {
       method: "POST",
       body: JSON.stringify(data),
     });
   }
 
   getSessions() {
-    return this.request<{ sessions: any[] }>("/sessions");
+    return this.request<{ sessions: FoodSession[] }>("/sessions");
   }
 
   getSession(id: string) {
-    return this.request<{ session: any }>(`/sessions/${id}`);
+    return this.request<{ session: FoodSession }>(`/sessions/${id}`);
   }
 
   updateSession(id: string, data: Record<string, unknown>) {
-    return this.request<{ session: any }>(`/sessions/${id}`, {
+    return this.request<{ session: FoodSession }>(`/sessions/${id}`, {
       method: "PUT",
       body: JSON.stringify(data),
     });
@@ -154,11 +168,11 @@ class ApiClient {
 
   // Polls
   getPolls() {
-    return this.request<{ polls: any[] }>("/polls");
+    return this.request<{ polls: Poll[] }>("/polls");
   }
 
   createPoll(data: { question: string; options: string[] }) {
-    return this.request<{ poll: any }>("/polls", {
+    return this.request<{ poll: Poll }>("/polls", {
       method: "POST",
       body: JSON.stringify(data),
     });
@@ -171,36 +185,36 @@ class ApiClient {
   }
 
   vote(pollId: string, optionId: string) {
-    return this.request<{ vote: any }>(`/polls/${pollId}/vote`, {
+    return this.request<{ vote: { id: string; pollId: string; optionId: string; userId: string } }>(`/polls/${pollId}/vote`, {
       method: "POST",
       body: JSON.stringify({ optionId }),
     });
   }
 
   closePoll(pollId: string) {
-    return this.request<{ poll: any }>(`/polls/${pollId}/close`, {
+    return this.request<{ poll: Poll }>(`/polls/${pollId}/close`, {
       method: "PUT",
     });
   }
 
   // Menu Groups
   getMenuGroups() {
-    return this.request<{ groups: any[] }>("/menu-groups");
+    return this.request<{ groups: MenuGroup[] }>("/menu-groups");
   }
 
   getMenuGroup(id: string) {
-    return this.request<{ group: any }>(`/menu-groups/${id}`);
+    return this.request<{ group: MenuGroup }>(`/menu-groups/${id}`);
   }
 
   createMenuGroup(data: { name: string; description?: string }) {
-    return this.request<{ group: any }>("/menu-groups", {
+    return this.request<{ group: MenuGroup }>("/menu-groups", {
       method: "POST",
       body: JSON.stringify(data),
     });
   }
 
   updateMenuGroup(id: string, data: { name?: string; description?: string }) {
-    return this.request<{ group: any }>(`/menu-groups/${id}`, {
+    return this.request<{ group: MenuGroup }>(`/menu-groups/${id}`, {
       method: "PUT",
       body: JSON.stringify(data),
     });
@@ -213,14 +227,14 @@ class ApiClient {
   }
 
   addGroupMenuItem(groupId: string, formData: FormData) {
-    return this.request<{ item: any }>(`/menu-groups/${groupId}/items`, {
+    return this.request<{ item: MenuItem }>(`/menu-groups/${groupId}/items`, {
       method: "POST",
       body: formData,
     });
   }
 
   updateGroupMenuItem(id: string, formData: FormData) {
-    return this.request<{ item: any }>(`/menu-groups/items/${id}`, {
+    return this.request<{ item: MenuItem }>(`/menu-groups/items/${id}`, {
       method: "PUT",
       body: formData,
     });
@@ -233,14 +247,14 @@ class ApiClient {
   }
 
   requestMenuItem(groupId: string, data: { name: string; description?: string; price?: number; category?: string }) {
-    return this.request<{ request: any }>(`/menu-groups/${groupId}/requests`, {
+    return this.request<{ request: MenuItemRequest }>(`/menu-groups/${groupId}/requests`, {
       method: "POST",
       body: JSON.stringify(data),
     });
   }
 
   handleMenuItemRequest(requestId: string, status: "APPROVED" | "REJECTED") {
-    return this.request<{ request: any }>(`/menu-groups/requests/${requestId}`, {
+    return this.request<{ request: MenuItemRequest }>(`/menu-groups/requests/${requestId}`, {
       method: "PUT",
       body: JSON.stringify({ status }),
     });
@@ -251,27 +265,27 @@ class ApiClient {
     sessionId: string,
     data: { items: { menuItemId: string; quantity: number; notes?: string }[]; notes?: string }
   ) {
-    return this.request<{ order: any }>(`/sessions/${sessionId}/orders`, {
+    return this.request<{ order: Order }>(`/sessions/${sessionId}/orders`, {
       method: "POST",
       body: JSON.stringify(data),
     });
   }
 
   getOrders(sessionId: string) {
-    return this.request<{ orders: any[] }>(`/sessions/${sessionId}/orders`);
+    return this.request<{ orders: Order[] }>(`/sessions/${sessionId}/orders`);
   }
 
   getOrderSummary(sessionId: string) {
-    return this.request<{ summary: any }>(`/sessions/${sessionId}/summary`);
+    return this.request<{ summary: SessionSummary }>(`/sessions/${sessionId}/summary`);
   }
 
   // Settings
   getSettings() {
-    return this.request<{ settings: any }>("/settings");
+    return this.request<{ settings: AppSettings }>("/settings");
   }
 
   updateInstapayQr(formData: FormData) {
-    return this.request<{ settings: any }>("/settings/instapay", {
+    return this.request<{ settings: AppSettings }>("/settings/instapay", {
       method: "PUT",
       body: formData,
     });
@@ -279,14 +293,14 @@ class ApiClient {
 
   // Payments
   submitPayment(orderId: string, formData: FormData) {
-    return this.request<{ order: any }>(`/orders/${orderId}/pay`, {
+    return this.request<{ order: Order }>(`/orders/${orderId}/pay`, {
       method: "POST",
       body: formData,
     });
   }
 
   confirmPayment(orderId: string, data: { status: string; paidAmount?: number; paymentMethod?: string }) {
-    return this.request<{ order: any }>(`/orders/${orderId}/payment`, {
+    return this.request<{ order: Order }>(`/orders/${orderId}/payment`, {
       method: "PUT",
       body: JSON.stringify(data),
     });
@@ -294,11 +308,11 @@ class ApiClient {
 
   // Restaurant Menus
   getRestaurantMenus() {
-    return this.request<{ menus: any[] }>("/restaurant-menus");
+    return this.request<{ menus: RestaurantMenu[] }>("/restaurant-menus");
   }
 
   uploadRestaurantMenu(formData: FormData) {
-    return this.request<{ menu: any }>("/restaurant-menus", {
+    return this.request<{ menu: RestaurantMenu }>("/restaurant-menus", {
       method: "POST",
       body: formData,
     });
@@ -312,11 +326,11 @@ class ApiClient {
 
   // Notifications
   getNotifications() {
-    return this.request<{ notifications: any[]; unreadCount: number }>("/notifications");
+    return this.request<{ notifications: Notification[]; unreadCount: number }>("/notifications");
   }
 
   markNotificationRead(id: string) {
-    return this.request<{ notification: any }>(`/notifications/${id}/read`, {
+    return this.request<{ notification: Notification }>(`/notifications/${id}/read`, {
       method: "PUT",
     });
   }

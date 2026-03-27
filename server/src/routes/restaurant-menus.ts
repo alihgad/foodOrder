@@ -27,6 +27,7 @@ router.get("/", authenticate, async (_req: AuthRequest, res: Response) => {
 router.post(
   "/",
   authenticate,
+  requireAdmin,
   upload.single("image"),
   async (req: AuthRequest, res: Response) => {
     try {
@@ -78,7 +79,7 @@ router.delete(
       }
 
       // Delete the image file
-      const imagePath = path.join(__dirname, "../..", menu.image);
+      const imagePath = path.join(__dirname, "../..", menu.image.replace(/^\//, ""));
       if (fs.existsSync(imagePath)) {
         fs.unlinkSync(imagePath);
       }

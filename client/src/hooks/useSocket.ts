@@ -2,8 +2,27 @@
 
 import { useEffect, useRef } from "react";
 import { io, Socket } from "socket.io-client";
+import type { Notification } from "@/lib/types";
 
-export function useSocket(userId?: string, onNotification?: (data: any) => void) {
+let sharedAudioContext: AudioContext | null = null;
+
+function getAudioContext() {
+  if (typeof window === "undefined") return null;
+  const BrowserAudioContext = window.AudioContext || (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!BrowserAudioContext) return null;
+
+  if (!sharedAudioContext || sharedAudioContext.state === "closed") {
+    sharedAudioContext = new BrowserAudioContext();
+  }
+
+  if (sharedAudioContext.state === "suspended") {
+    void sharedAudioContext.resume().catch(() => {});
+  }
+
+  return sharedAudioContext;
+}
+
+export function useSocket(userId?: string, onNotification?: (data: Notification) => void) {
   const socketRef = useRef<Socket | null>(null);
   const callbackRef = useRef(onNotification);
   callbackRef.current = onNotification;
@@ -34,7 +53,7 @@ export function useSocket(userId?: string, onNotification?: (data: any) => void)
       console.log(`[socket-client] connected user=${userId} socket=${socket.id}`);
     });
 
-    socket.on("notification", (data: any) => {
+    socket.on("notification", (data: Notification) => {
       callbackRef.current?.(data);
     });
 
@@ -60,7 +79,8 @@ export function useSocket(userId?: string, onNotification?: (data: any) => void)
 // Generate a short notification chime using Web Audio API
 export function playNotificationSound() {
   try {
-    const ctx = new AudioContext();
+    const ctx = getAudioContext();
+    if (!ctx) return;
     const now = ctx.currentTime;
 
     // Two-tone chime
@@ -84,9 +104,6 @@ export function playNotificationSound() {
       osc.start(now + i * 0.15);
       osc.stop(now + i * 0.15 + durations[i] + 0.05);
     });
-
-    // Clean up after sound finishes
-    setTimeout(() => ctx.close(), 1000);
   } catch {
     // Audio not available
   }

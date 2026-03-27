@@ -2,6 +2,7 @@ import { Router, Request, Response } from "express";
 import crypto from "crypto";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+import rateLimit from "express-rate-limit";
 import prisma from "../lib/prisma";
 import { config } from "../config";
 import { authenticate, AuthRequest } from "../middleware/auth";
@@ -10,12 +11,38 @@ import { sendVerificationEmail, sendPasswordResetEmail } from "../lib/email";
 
 const router = Router();
 
-router.post("/register", upload.single("photo"), async (req: Request, res: Response) => {
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Too many auth attempts. Please try again later." },
+});
+
+const authUserSelect = {
+  id: true,
+  email: true,
+  name: true,
+  age: true,
+  gender: true,
+  company: true,
+  photo: true,
+  role: true,
+  banned: true,
+  createdAt: true,
+} as const;
+
+router.post("/register", authLimiter, upload.single("photo"), async (req: Request, res: Response) => {
   try {
     const { email, password, name, age, gender, company } = req.body;
 
     if (!email || !password || !name) {
       res.status(400).json({ error: "Email, password, and name are required" });
+      return;
+    }
+
+    if (password.length < 6) {
+      res.status(400).json({ error: "Password must be at least 6 characters" });
       return;
     }
 
@@ -65,7 +92,7 @@ router.post("/register", upload.single("photo"), async (req: Request, res: Respo
   }
 });
 
-router.post("/login", async (req: Request, res: Response) => {
+router.post("/login", authLimiter, async (req: Request, res: Response) => {
   try {
     const { email, password } = req.body;
 
@@ -102,8 +129,12 @@ router.post("/login", async (req: Request, res: Response) => {
       { expiresIn: config.jwtExpiresIn as import("jsonwebtoken").SignOptions["expiresIn"] }
     );
 
-    const { password: _, ...userWithoutPassword } = user;
-    res.json({ user: userWithoutPassword, token });
+    const authUser = await prisma.user.findUnique({
+      where: { id: user.id },
+      select: authUserSelect,
+    });
+
+    res.json({ user: authUser, token });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Login failed" });
@@ -134,14 +165,16 @@ router.post("/verify-email", async (req: Request, res: Response) => {
       return;
     }
 
-    await prisma.user.update({
-      where: { id: record.userId },
-      data: { isVerified: true },
-    });
+    await prisma.$transaction(async (tx) => {
+      await tx.user.update({
+        where: { id: record.userId },
+        data: { isVerified: true },
+      });
 
-    // Clean up all verification tokens for this user
-    await prisma.token.deleteMany({
-      where: { userId: record.userId, type: "EMAIL_VERIFICATION" },
+      // Clean up all verification tokens for this user only if verification succeeds
+      await tx.token.deleteMany({
+        where: { userId: record.userId, type: "EMAIL_VERIFICATION" },
+      });
     });
 
     res.json({ message: "Email verified successfully. You can now log in." });
@@ -151,7 +184,7 @@ router.post("/verify-email", async (req: Request, res: Response) => {
   }
 });
 
-router.post("/resend-verification", async (req: Request, res: Response) => {
+router.post("/resend-verification", authLimiter, async (req: Request, res: Response) => {
   try {
     const { email } = req.body;
     if (!email) {
@@ -199,7 +232,7 @@ router.post("/resend-verification", async (req: Request, res: Response) => {
   }
 });
 
-router.post("/forgot-password", async (req: Request, res: Response) => {
+router.post("/forgot-password", authLimiter, async (req: Request, res: Response) => {
   try {
     const { email } = req.body;
     if (!email) {
@@ -272,14 +305,16 @@ router.post("/reset-password", async (req: Request, res: Response) => {
     }
 
     const hashed = await bcrypt.hash(password, 10);
-    await prisma.user.update({
-      where: { id: record.userId },
-      data: { password: hashed, isVerified: true },
-    });
+    await prisma.$transaction(async (tx) => {
+      await tx.user.update({
+        where: { id: record.userId },
+        data: { password: hashed, isVerified: true },
+      });
 
-    // Clean up all reset tokens for this user
-    await prisma.token.deleteMany({
-      where: { userId: record.userId, type: "PASSWORD_RESET" },
+      // Clean up all reset tokens for this user only if the password update succeeds
+      await tx.token.deleteMany({
+        where: { userId: record.userId, type: "PASSWORD_RESET" },
+      });
     });
 
     res.json({ message: "Password reset successfully. You can now log in." });
@@ -293,18 +328,7 @@ router.get("/me", authenticate, async (req: AuthRequest, res: Response) => {
   try {
     const user = await prisma.user.findUnique({
       where: { id: req.user!.id },
-      select: {
-        id: true,
-        email: true,
-        name: true,
-        age: true,
-        gender: true,
-        company: true,
-        photo: true,
-        role: true,
-        banned: true,
-        createdAt: true,
-      },
+      select: authUserSelect,
     });
     res.json({ user });
   } catch (err) {

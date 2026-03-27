@@ -102,6 +102,11 @@ router.put("/:id", authenticate, requireAdmin, async (req: AuthRequest, res: Res
     const data: Record<string, unknown> = {};
     if (title) data.title = title;
     if (description !== undefined) data.description = description;
+    const validStatuses = ["ACTIVE", "ORDERING", "CLOSED"];
+    if (status && !validStatuses.includes(status)) {
+      res.status(400).json({ error: "Invalid status" });
+      return;
+    }
     if (status) data.status = status;
     if (menuGroupId !== undefined) data.menuGroupId = menuGroupId || null;
     if (deliveryFee !== undefined) data.deliveryFee = deliveryFee !== null ? parseFloat(deliveryFee) : null;
@@ -151,7 +156,9 @@ router.put("/:id", authenticate, requireAdmin, async (req: AuthRequest, res: Res
 
 router.delete("/:id", authenticate, requireAdmin, async (req: AuthRequest, res: Response) => {
   try {
-    await prisma.foodSession.delete({ where: { id: req.params.id as string } });
+    const id = req.params.id as string;
+    await prisma.notification.deleteMany({ where: { sessionId: id } });
+    await prisma.foodSession.delete({ where: { id } });
     res.json({ success: true });
   } catch (err) {
     console.error(err);

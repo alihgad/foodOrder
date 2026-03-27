@@ -1,4 +1,6 @@
 import { Router, Response } from "express";
+import fs from "fs";
+import path from "path";
 import prisma from "../lib/prisma";
 import { authenticate, requireAdmin, AuthRequest } from "../middleware/auth";
 import { upload } from "../middleware/upload";
@@ -148,12 +150,22 @@ router.put(
       if (description !== undefined) data.description = description || null;
       if (price !== undefined) data.price = price ? parseFloat(price) : null;
       if (category !== undefined) data.category = category || null;
-      if (req.file) data.image = `/uploads/${req.file.filename}`;
+      let oldImage: string | null | undefined;
+      if (req.file) {
+        data.image = `/uploads/${req.file.filename}`;
+        const oldItem = await prisma.menuItem.findUnique({ where: { id: req.params.id as string }, select: { image: true } });
+        oldImage = oldItem?.image;
+      }
 
       const item = await prisma.menuItem.update({
         where: { id: req.params.id as string },
         data,
       });
+
+      if (oldImage) {
+        fs.unlink(path.join(__dirname, "../..", oldImage.replace(/^\//, "")), () => {});
+      }
+
       res.json({ item });
     } catch (err) {
       console.error(err);

@@ -24,7 +24,7 @@ router.get("/", authenticate, async (req: AuthRequest, res: Response) => {
 router.put("/:id/read", authenticate, async (req: AuthRequest, res: Response) => {
   try {
     const notification = await prisma.notification.update({
-      where: { id: req.params.id as string },
+      where: { id: req.params.id as string, userId: req.user!.id },
       data: { read: true },
     });
     res.json({ notification });

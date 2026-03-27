@@ -1,6 +1,9 @@
 import multer from "multer";
 import path from "path";
+import fs from "fs";
 import { config } from "../config";
+
+fs.mkdirSync(config.uploadsDir, { recursive: true });
 
 const storage = multer.diskStorage({
   destination: (_req, _file, cb) => {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -36,7 +36,7 @@ export default function AdminPage() {
   const [settings, setSettings] = useState<any>(null);
   const [uploadingQr, setUploadingQr] = useState(false);
 
-  const fetchData = () => {
+  const fetchData = useCallback(() => {
     Promise.all([api.getUsers(), api.getSessions(), api.getSettings()])
       .then(([u, s, st]) => {
         setUsers(u.users);
@@ -45,7 +45,7 @@ export default function AdminPage() {
       })
       .catch(() => {})
       .finally(() => setLoading(false));
-  };
+  }, []);
 
   const handleQrUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -70,7 +70,14 @@ export default function AdminPage() {
     }
     if (!user) return;
     fetchData();
-  }, [user, authLoading, isAdmin, router]);
+  }, [user, authLoading, isAdmin, router, fetchData]);
+
+  useEffect(() => {
+    if (!openMenu) return;
+    const handler = () => setOpenMenu(null);
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, [openMenu]);
 
   const handleBan = async (userId: string) => {
     try {
@@ -241,14 +248,14 @@ export default function AdminPage() {
                 {u.id !== user?.id && (
                   <div className="relative">
                     <button
-                      onClick={() => setOpenMenu(openMenu === u.id ? null : u.id)}
+                      onClick={(e) => { e.stopPropagation(); setOpenMenu(openMenu === u.id ? null : u.id); }}
                       className="rounded-lg p-1.5 text-stone-400 hover:bg-stone-100 hover:text-stone-600 transition-colors"
                     >
                       <MoreVertical className="h-4 w-4" />
                     </button>
 
                     {openMenu === u.id && (
-                      <div className="absolute right-0 top-full mt-1 w-44 rounded-xl border border-stone-200 bg-white shadow-xl z-10 animate-scale-in p-1">
+                      <div onMouseDown={(e) => e.stopPropagation()} className="absolute right-0 top-full mt-1 w-44 rounded-xl border border-stone-200 bg-white shadow-xl z-10 animate-scale-in p-1">
                         {u.banned ? (
                           <button
                             onClick={() => handleUnban(u.id)}

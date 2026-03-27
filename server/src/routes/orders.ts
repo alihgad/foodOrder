@@ -1,4 +1,6 @@
 import { Router, Response } from "express";
+import fs from "fs";
+import path from "path";
 import prisma from "../lib/prisma";
 import { authenticate, requireAdmin, AuthRequest } from "../middleware/auth";
 import { upload } from "../middleware/upload";
@@ -119,7 +121,9 @@ router.get(
         },
       });
 
-      const totalUsers = await prisma.user.count();
+      const totalUsers = await prisma.user.count({
+        where: { banned: false, isVerified: true, role: "USER" },
+      });
       const orderedUsers = orders.length;
 
       const itemCounts: Record<string, { name: string; count: number; price: number }> = {};
@@ -184,8 +188,10 @@ router.post(
         paidAmount: amount ? parseFloat(amount) : null,
       };
 
+      let oldScreenshot: string | null | undefined;
       if (method === "INSTAPAY" && req.file) {
         data.paymentScreenshot = `/uploads/${req.file.filename}`;
+        oldScreenshot = order.paymentScreenshot;
       }
 
       const updated = await prisma.order.update({
@@ -193,6 +199,10 @@ router.post(
         data,
         include: { user: { select: { id: true, name: true } } },
       });
+
+      if (oldScreenshot) {
+        fs.unlink(path.join(__dirname, "../..", oldScreenshot.replace(/^\//, "")), () => {});
+      }
 
       res.json({ order: updated });
     } catch (err) {

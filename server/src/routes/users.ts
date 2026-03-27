@@ -1,4 +1,6 @@
 import { Router, Response } from "express";
+import fs from "fs";
+import path from "path";
 import prisma from "../lib/prisma";
 import { authenticate, requireAdmin, AuthRequest } from "../middleware/auth";
 import { upload } from "../middleware/upload";
@@ -77,6 +79,8 @@ router.delete("/:id", authenticate, requireAdmin, async (req: AuthRequest, res: 
       prisma.pollVote.deleteMany({ where: { userId: id } }),
       prisma.orderItem.deleteMany({ where: { order: { userId: id } } }),
       prisma.order.deleteMany({ where: { userId: id } }),
+      prisma.token.deleteMany({ where: { userId: id } }),
+      prisma.menuItemRequest.deleteMany({ where: { userId: id } }),
       prisma.user.delete({ where: { id } }),
     ]);
     res.json({ success: true });
@@ -97,10 +101,19 @@ router.put(
 
       const data: Record<string, unknown> = {};
       if (name) data.name = name;
-      if (age) data.age = parseInt(age);
+      if (age) {
+        const parsedAge = parseInt(age);
+        if (!isNaN(parsedAge)) data.age = parsedAge;
+      }
       if (gender !== undefined) data.gender = gender;
       if (company !== undefined) data.company = company;
       if (photo) data.photo = photo;
+
+      let oldPhoto: string | null | undefined;
+      if (photo) {
+        const oldUser = await prisma.user.findUnique({ where: { id: req.user!.id }, select: { photo: true } });
+        oldPhoto = oldUser?.photo;
+      }
 
       const user = await prisma.user.update({
         where: { id: req.user!.id },
@@ -117,6 +130,10 @@ router.put(
           createdAt: true,
         },
       });
+
+      if (oldPhoto) {
+        fs.unlink(path.join(__dirname, "../..", oldPhoto.replace(/^\//, "")), () => {});
+      }
 
       res.json({ user });
     } catch (err) {

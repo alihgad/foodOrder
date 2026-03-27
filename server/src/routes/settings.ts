@@ -1,4 +1,6 @@
 import { Router, Response } from "express";
+import fs from "fs";
+import path from "path";
 import prisma from "../lib/prisma";
 import { authenticate, requireAdmin, AuthRequest } from "../middleware/auth";
 import { upload } from "../middleware/upload";
@@ -28,8 +30,11 @@ router.put(
   async (req: AuthRequest, res: Response) => {
     try {
       const data: Record<string, unknown> = {};
+      let oldQr: string | null | undefined;
       if (req.file) {
         data.instapayQr = `/uploads/${req.file.filename}`;
+        const existing = await prisma.appSettings.findUnique({ where: { id: "default" }, select: { instapayQr: true } });
+        oldQr = existing?.instapayQr;
       }
 
       const settings = await prisma.appSettings.upsert({
@@ -37,6 +42,10 @@ router.put(
         update: data,
         create: { id: "default", ...data },
       });
+
+      if (oldQr) {
+        fs.unlink(path.join(__dirname, "../..", oldQr.replace(/^\//, "")), () => {});
+      }
 
       res.json({ settings });
     } catch (err) {
