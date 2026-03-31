@@ -37,12 +37,17 @@ export function useSocket(userId?: string, onNotification?: (data: Notification)
 
     socketRef.current?.disconnect();
 
-    const socketUrl = process.env.NEXT_PUBLIC_SOCKET_URL || process.env.NEXT_PUBLIC_API_URL?.replace(/\/api$/, "");
+    let socketUrl = process.env.NEXT_PUBLIC_SOCKET_URL || process.env.NEXT_PUBLIC_API_URL?.replace(/\/api$/, "");
+    // If socket URL points to a Docker-internal hostname (not reachable from browser),
+    // derive the URL from the current browser location + server port
+    if (typeof window !== "undefined" && (!socketUrl || /^https?:\/\/(server|localhost)(:|$)/.test(socketUrl))) {
+      const serverPort = process.env.NEXT_PUBLIC_SERVER_PORT || "8001";
+      socketUrl = `${window.location.protocol}//${window.location.hostname}:${serverPort}`;
+    }
     const socketOptions = {
       auth: { token },
       path: "/socket.io",
       transports: ["polling", "websocket"] as ("polling" | "websocket")[],
-      withCredentials: true,
       reconnection: true,
     };
     const socket = socketUrl ? io(socketUrl, socketOptions) : io(socketOptions);

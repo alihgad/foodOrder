@@ -158,7 +158,15 @@ router.put("/:id", authenticate, requireAdmin, async (req: AuthRequest, res: Res
 router.delete("/:id", authenticate, requireAdmin, async (req: AuthRequest, res: Response) => {
   try {
     const id = req.params.id as string;
-    await prisma.notification.deleteMany({ where: { sessionId: id } });
+    const session = await prisma.foodSession.findUnique({ where: { id } });
+    if (!session) {
+      res.status(404).json({ error: "Session not found" });
+      return;
+    }
+    if (session.status !== "CLOSED") {
+      res.status(400).json({ error: "Only closed sessions can be deleted" });
+      return;
+    }
     await prisma.foodSession.delete({ where: { id } });
     res.json({ success: true });
   } catch (err) {

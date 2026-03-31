@@ -76,13 +76,19 @@ export default function AdminPage() {
 
   useEffect(() => {
     if (!openMenu) return;
-    const handler = () => setOpenMenu(null);
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
+    const handler = (e: MouseEvent) => {
+      const target = e.target as HTMLElement;
+      if (target.closest("[data-user-menu]")) return;
+      setOpenMenu(null);
+    };
+    document.addEventListener("click", handler);
+    return () => document.removeEventListener("click", handler);
   }, [openMenu]);
 
   const handleBan = async (userId: string) => {
     try {
+      console.log(userId);
+      
       await api.banUser(userId);
       toast(lang === "ar" ? "تم حظر المستخدم" : "User banned");
       setUsers((prev) => prev.map((u) => (u.id === userId ? { ...u, banned: true } : u)));
@@ -305,7 +311,8 @@ export default function AdminPage() {
                           </button>
                         ) : (
                           <button
-                            onClick={() => handleBan(u.id)}
+                            onClick={() => {console.log("clicked");
+                            ;handleBan(u.id)}}
                             className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-amber-700 hover:bg-amber-50 transition-colors"
                           >
                             <Ban className="h-4 w-4" />

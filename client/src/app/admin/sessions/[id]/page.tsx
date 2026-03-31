@@ -11,6 +11,7 @@ import {
   Plus,
   Send,
   ShoppingCart,
+  Trash2,
   Truck,
   Users,
   UtensilsCrossed,
@@ -46,6 +47,7 @@ export default function AdminSessionPage({ params }: { params: Promise<{ id: str
   const [paymentAmounts, setPaymentAmounts] = useState<Record<string, string>>({});
   const [processingRequestId, setProcessingRequestId] = useState<string | null>(null);
   const [processingPaymentId, setProcessingPaymentId] = useState<string | null>(null);
+  const [confirmDeleteSession, setConfirmDeleteSession] = useState(false);
 
   const fetchData = useCallback(async () => {
     try {
@@ -59,7 +61,7 @@ export default function AdminSessionPage({ params }: { params: Promise<{ id: str
       setSummary(summData.summary);
       setPaymentAmounts(
         Object.fromEntries(
-          summData.summary.orders
+          (summData.summary?.orders ?? [])
             .filter((o: any) => o.paidAmount != null)
             .map((o: any) => [o.id, String(o.paidAmount)])
         )
@@ -238,6 +240,16 @@ export default function AdminSessionPage({ params }: { params: Promise<{ id: str
     }
   };
 
+  const handleDeleteSession = async () => {
+    try {
+      await api.deleteSession(id);
+      toast(text.sessionDeleted);
+      router.push("/admin");
+    } catch (err: any) {
+      toast(err.message, "error");
+    }
+    setConfirmDeleteSession(false);
+  };
 
   if (authLoading || loading || !session) {
     return (
@@ -296,10 +308,16 @@ export default function AdminSessionPage({ params }: { params: Promise<{ id: str
             </button>
           )}
           {session.status === "CLOSED" && (
-            <button onClick={() => handleStatusChange("ORDERING")} className="btn-secondary text-sm">
-              <UtensilsCrossed className="h-4 w-4" />
-              {text.reopenOrdering}
-            </button>
+            <>
+              <button onClick={() => handleStatusChange("ORDERING")} className="btn-secondary text-sm">
+                <UtensilsCrossed className="h-4 w-4" />
+                {text.reopenOrdering}
+              </button>
+              <button onClick={() => setConfirmDeleteSession(true)} className="btn-ghost text-sm text-red-600 hover:bg-red-50">
+                <Trash2 className="h-4 w-4" />
+                {text.deleteSession}
+              </button>
+            </>
           )}
         </div>
       </div>
@@ -667,6 +685,36 @@ export default function AdminSessionPage({ params }: { params: Promise<{ id: str
           ) : (
             <EmptyText text={text.noRequests} />
           )}
+        </div>
+      )}
+
+      {confirmDeleteSession && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 animate-fade-in">
+          <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl animate-scale-in">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-red-100 mx-auto">
+              <Trash2 className="h-6 w-6 text-red-600" />
+            </div>
+            <h3 className="mt-4 text-center text-lg font-semibold text-stone-900">
+              {text.deleteSessionTitle}
+            </h3>
+            <p className="mt-1 text-center text-sm text-stone-500">
+              {text.deleteSessionDesc}
+            </p>
+            <div className="mt-6 flex gap-3">
+              <button
+                onClick={() => setConfirmDeleteSession(false)}
+                className="btn-secondary flex-1 text-sm"
+              >
+                {t.common.cancel}
+              </button>
+              <button
+                onClick={handleDeleteSession}
+                className="btn-danger flex-1 text-sm"
+              >
+                {t.common.delete}
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

@@ -281,6 +281,10 @@ export const ar: Translations = {
     failed: "فشل تحميل الجلسة",
     itemBreakdown: "تفصيل الأصناف",
     individualOrders: "طلبات الأفراد",
+    deleteSession: "حذف الجلسة",
+    deleteSessionTitle: "حذف الجلسة؟",
+    deleteSessionDesc: "سيتم حذف الجلسة وجميع طلباتها وتصويتاتها وإشعاراتها نهائيًا. لا يمكن التراجع عن ذلك.",
+    sessionDeleted: "تم حذف الجلسة",
   },
   adminMenuGroupDetail: {
     failed: "فشل تحميل مجموعة القائمة",

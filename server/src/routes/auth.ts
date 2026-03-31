@@ -32,7 +32,7 @@ const authUserSelect = {
   createdAt: true,
 } as const;
 
-router.post("/register", authLimiter, upload.single("photo"), async (req: Request, res: Response) => {
+router.post("/register", upload.single("photo"), async (req: Request, res: Response) => {
   try {
     const { email, password, name, age, gender, company } = req.body;
 
@@ -92,7 +92,7 @@ router.post("/register", authLimiter, upload.single("photo"), async (req: Reques
   }
 });
 
-router.post("/login", authLimiter, async (req: Request, res: Response) => {
+router.post("/login", async (req: Request, res: Response) => {
   try {
     const { email, password } = req.body;
 
@@ -184,7 +184,7 @@ router.post("/verify-email", async (req: Request, res: Response) => {
   }
 });
 
-router.post("/resend-verification", authLimiter, async (req: Request, res: Response) => {
+router.post("/resend-verification", async (req: Request, res: Response) => {
   try {
     const { email } = req.body;
     if (!email) {
@@ -232,7 +232,7 @@ router.post("/resend-verification", authLimiter, async (req: Request, res: Respo
   }
 });
 
-router.post("/forgot-password", authLimiter, async (req: Request, res: Response) => {
+router.post("/forgot-password", async (req: Request, res: Response) => {
   try {
     const { email } = req.body;
     if (!email) {

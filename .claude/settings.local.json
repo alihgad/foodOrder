@@ -11,7 +11,13 @@
       "Read(//c/Users/Ali/.agents/skills/project-planner/**)",
       "Read(//c/Users/Ali/.agents/skills/fullstack-developer/**)",
       "Bash(xargs ls:*)",
-      "Bash(ls -la /c/Users/Ali/OneDrive/Desktop/order/client/src/app/\\\\\\(auth\\\\\\)/)"
+      "Bash(ls -la /c/Users/Ali/OneDrive/Desktop/order/client/src/app/\\\\\\(auth\\\\\\)/)",
+      "Bash(ssh 192.168.1.249 \"cd /home/ahassan/projects/foodOrder && npm run install:all\")",
+      "Bash(ssh ahassan@192.168.1.249 \"cd /home/ahassan/projects/foodOrder && npm run install:all\")",
+      "Bash(npx tsc:*)",
+      "Bash(npx -p typescript tsc --noEmit)",
+      "Bash(ls /run/user/1001/gvfs/sftp:host=192.168.1.249,user=ahassan/home/ahassan/projects/foodOrder/docker-compose*)",
+      "Bash(ls /run/user/1001/gvfs/sftp:host=192.168.1.249,user=ahassan/home/ahassan/projects/foodOrder/compose*)"
     ]
   },
   "enableAllProjectMcpServers": true,

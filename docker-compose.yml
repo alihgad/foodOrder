@@ -1,13 +1,36 @@
 services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ali
+      POSTGRES_PASSWORD: 7599
+      POSTGRES_DB: foodorder
+    volumes:
+      - ./server/pgdata:/var/lib/postgresql/data
+    expose:
+      - "5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ali -d foodorder"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
   server:
     build: ./server
     restart: unless-stopped
     env_file:
       - ./server/.env
+    environment:
+      - SEED_DB=true
+    depends_on:
+      db:
+        condition: service_healthy
     volumes:
-      - uploads:/app/uploads
-    expose:
-      - "8001"
+      - ./server/uploads:/app/uploads
+    ports:
+      - "${APP_PORT:-8001}:8001"
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://localhost:8001/api/health"]
       interval: 10s
@@ -31,3 +54,4 @@ services:
 
 volumes:
   uploads:
+  pgdata:

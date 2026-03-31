@@ -143,4 +143,22 @@ router.put(
   }
 );
 
+router.delete("/profile/photo", authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const user = await prisma.user.findUnique({ where: { id: req.user!.id }, select: { photo: true } });
+    if (!user?.photo) {
+      res.status(400).json({ error: "No photo to delete" });
+      return;
+    }
+
+    await prisma.user.update({ where: { id: req.user!.id }, data: { photo: null } });
+    fs.unlink(path.join(__dirname, "../..", user.photo.replace(/^\//, "")), () => {});
+
+    res.json({ success: true });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Failed to delete photo" });
+  }
+});
+
 export default router;

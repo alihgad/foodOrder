@@ -17,15 +17,7 @@ import devicesRoutes from "./routes/devices";
 const app = express();
 
 app.use(
-  cors({
-    origin(origin, callback) {
-      if (config.isAllowedOrigin(origin) || origin === "http://localhost:3000") {
-        return callback(null, true);
-      }
-      return callback(new Error(`Origin not allowed by CORS: ${origin}`));
-    },
-    credentials: true,
-  })
+  cors()
 );
 app.use(express.json({ limit: "1mb" }));
 app.use("/uploads", express.static(path.join(__dirname, "..", "uploads")));

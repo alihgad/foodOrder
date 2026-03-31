@@ -37,15 +37,7 @@ function unregisterSocket(userId: string, socketId: string) {
 
 export function initSocket(httpServer: HttpServer) {
   io = new Server(httpServer, {
-    cors: {
-      origin(origin, callback) {
-        if (config.isAllowedOrigin(origin) || origin === "http://localhost:3000") {
-          return callback(null, true);
-        }
-        return callback(new Error(`Origin not allowed by CORS: ${origin}`));
-      },
-      credentials: true,
-    },
+    cors: { origin: "*" }
   });
 
   io.use(async (socket, next) => {

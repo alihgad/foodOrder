@@ -6,6 +6,13 @@ const prisma = new PrismaClient({
 });
 
 async function main() {
+  // Skip seeding if data already exists
+  const existingGroup = await prisma.menuGroup.findFirst();
+  if (existingGroup) {
+    console.log("Database already has data, skipping seed.");
+    return;
+  }
+
   const password = await bcrypt.hash("password123", 10);
 
   // Create admin user

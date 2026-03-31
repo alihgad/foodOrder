@@ -118,6 +118,12 @@ class ApiClient {
     });
   }
 
+  deleteProfilePhoto() {
+    return this.request<{ success: boolean }>("/users/profile/photo", {
+      method: "DELETE",
+    });
+  }
+
   banUser(id: string) {
     return this.request<{ user: User }>(`/users/${id}/ban`, { method: "PUT" });
   }

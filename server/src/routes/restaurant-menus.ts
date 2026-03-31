@@ -27,7 +27,6 @@ router.get("/", authenticate, async (_req: AuthRequest, res: Response) => {
 router.post(
   "/",
   authenticate,
-  requireAdmin,
   upload.single("image"),
   async (req: AuthRequest, res: Response) => {
     try {

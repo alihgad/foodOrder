@@ -280,6 +280,10 @@ export const en = {
     failed: "Failed to load session",
     itemBreakdown: "Item Breakdown",
     individualOrders: "Individual Orders",
+    deleteSession: "Delete Session",
+    deleteSessionTitle: "Delete Session?",
+    deleteSessionDesc: "This will permanently delete the session and all its orders, polls, and notifications. This cannot be undone.",
+    sessionDeleted: "Session deleted",
   },
   adminMenuGroupDetail: {
     failed: "Failed to load menu group",

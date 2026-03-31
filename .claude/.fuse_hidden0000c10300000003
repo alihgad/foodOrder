@@ -1,0 +1,23 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm run:*)",
+      "Bash(npx prisma:*)",
+      "Bash(npm install:*)",
+      "Bash(npx next:*)",
+      "Read(//c/Users/Ali/.claude/skills/**)",
+      "Bash(npx skills:*)",
+      "Bash(wc -l /c/Users/Ali/OneDrive/Desktop/order/server/src/routes/*.ts)",
+      "Read(//c/Users/Ali/.agents/skills/project-planner/**)",
+      "Read(//c/Users/Ali/.agents/skills/fullstack-developer/**)",
+      "Bash(xargs ls:*)",
+      "Bash(ls -la /c/Users/Ali/OneDrive/Desktop/order/client/src/app/\\\\\\(auth\\\\\\)/)",
+      "Bash(ssh 192.168.1.249 \"cd /home/ahassan/projects/foodOrder && npm run install:all\")",
+      "Bash(ssh ahassan@192.168.1.249 \"cd /home/ahassan/projects/foodOrder && npm run install:all\")"
+    ]
+  },
+  "enableAllProjectMcpServers": true,
+  "enabledMcpjsonServers": [
+    "supabase"
+  ]
+}
