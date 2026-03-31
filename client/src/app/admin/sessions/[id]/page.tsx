@@ -390,6 +390,17 @@ export default function AdminSessionPage({ params }: { params: Promise<{ id: str
                       <span>{formatCurrency(Math.ceil(session.deliveryFee / summary.orders.length))}</span>
                     </div>
                   )}
+                  <div className="mt-2 flex justify-between border-t border-stone-200 pt-2">
+                    <span className="text-sm font-semibold text-stone-700">{text.total}</span>
+                    <span className="text-sm font-bold text-stone-900">
+                      {formatCurrency(
+                        order.items.reduce((sum: number, item: any) => sum + (item.menuItem.price || 0) * item.quantity, 0) +
+                        (session.deliveryFee != null && session.deliveryFee > 0 && summary.orders.length > 0
+                          ? Math.ceil(session.deliveryFee / summary.orders.length)
+                          : 0)
+                      )}
+                    </span>
+                  </div>
                 </div>
               ))
             ) : (
@@ -595,6 +606,17 @@ export default function AdminSessionPage({ params }: { params: Promise<{ id: str
                     <span>{formatCurrency(Math.ceil(session.deliveryFee / summary.orders.length))}</span>
                   </div>
                 )}
+                <div className="mt-2 flex justify-between border-t border-stone-200 pt-2">
+                  <span className="text-sm font-semibold text-stone-700">{text.total}</span>
+                  <span className="text-sm font-bold text-stone-900">
+                    {formatCurrency(
+                      order.items.reduce((sum: number, item: any) => sum + (item.menuItem.price || 0) * item.quantity, 0) +
+                      (session.deliveryFee != null && session.deliveryFee > 0 && summary.orders.length > 0
+                        ? Math.ceil(session.deliveryFee / summary.orders.length)
+                        : 0)
+                    )}
+                  </span>
+                </div>
 
                 {order.paymentMethod && (
                   <div className="mt-3 flex items-center gap-2 text-xs text-stone-500">

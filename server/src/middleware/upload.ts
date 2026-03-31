@@ -3,7 +3,11 @@ import path from "path";
 import fs from "fs";
 import { config } from "../config";
 
-fs.mkdirSync(config.uploadsDir, { recursive: true });
+try {
+  fs.mkdirSync(config.uploadsDir, { recursive: true });
+} catch (error) {
+  console.error("Error creating uploads directory:", error);
+}
 
 const storage = multer.diskStorage({
   destination: (_req, _file, cb) => {
