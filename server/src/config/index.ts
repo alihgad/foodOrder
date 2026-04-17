@@ -1,9 +1,8 @@
 import dotenv from "dotenv";
 import path from "path";
 
-// Works whether CWD is repo root (dev) or server/ (prod)
+// Always load server-local environment file: server/.env
 dotenv.config({ path: path.resolve(__dirname, "../../.env") });
-dotenv.config({ path: path.resolve(process.cwd(), ".env") });
 
 const nodeEnv = process.env.NODE_ENV || "development";
 const isProduction = nodeEnv === "production";

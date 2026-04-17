@@ -9,7 +9,7 @@
     "db:push": "cd server && npx prisma db push",
     "db:seed": "cd server && npx prisma db seed",
     "stu": "cd server && npx prisma studio",
-    "setup": "npm run install:all && cp .env.example .env && npm run db:push && npm run db:seed",
+    "setup": "npm run install:all && cp server/.env.example server/.env && cp client/.env.example client/.env && npm run db:push && npm run db:seed",
     "build": "cd server && npm run build && cd ../client && npm run build",
     "build:server": "cd server && npm run build",
     "build:client": "cd client && npm run build",
