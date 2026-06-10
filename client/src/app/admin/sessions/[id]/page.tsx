@@ -48,6 +48,7 @@ export default function AdminSessionPage({ params }: { params: Promise<{ id: str
   const [processingRequestId, setProcessingRequestId] = useState<string | null>(null);
   const [processingPaymentId, setProcessingPaymentId] = useState<string | null>(null);
   const [confirmDeleteSession, setConfirmDeleteSession] = useState(false);
+  const [confirmDeleteOrderId, setConfirmDeleteOrderId] = useState<string | null>(null);
 
   const fetchData = useCallback(async () => {
     try {
@@ -249,6 +250,18 @@ export default function AdminSessionPage({ params }: { params: Promise<{ id: str
       toast(err.message, "error");
     }
     setConfirmDeleteSession(false);
+  };
+
+  const handleDeleteOrder = async () => {
+    if (!confirmDeleteOrderId) return;
+    try {
+      await api.deleteOrder(confirmDeleteOrderId);
+      toast(text.orderDeleted);
+      fetchData();
+    } catch (err: any) {
+      toast(err.message, "error");
+    }
+    setConfirmDeleteOrderId(null);
   };
 
   if (authLoading || loading || !session) {
@@ -553,11 +566,22 @@ export default function AdminSessionPage({ params }: { params: Promise<{ id: str
               )}
 
               {myOrder && (
-                <div className="mt-4 flex items-center gap-2 rounded-lg bg-emerald-50 px-3 py-2">
-                  <Check className="h-4 w-4 text-emerald-600" />
-                  <span className="text-xs font-medium text-emerald-700">
-                    {text.orderPlaced} · {formatDate(myOrder.createdAt)}
-                  </span>
+                <div className="mt-4 space-y-2">
+                  <div className="flex items-center gap-2 rounded-lg bg-emerald-50 px-3 py-2">
+                    <Check className="h-4 w-4 text-emerald-600" />
+                    <span className="text-xs font-medium text-emerald-700">
+                      {text.orderPlaced} · {formatDate(myOrder.createdAt)}
+                    </span>
+                  </div>
+                  {session.status !== "CLOSED" && (
+                    <button
+                      onClick={() => setConfirmDeleteOrderId(myOrder.id)}
+                      className="flex w-full items-center justify-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700 hover:bg-red-100 transition-colors"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      {text.cancelOrder}
+                    </button>
+                  )}
                 </div>
               )}
             </div>
@@ -567,6 +591,28 @@ export default function AdminSessionPage({ params }: { params: Promise<{ id: str
 
       {tab === "orders" && (
         <div className="space-y-4">
+          {summary?.orders?.length > 0 && (() => {
+            const totalPaid = summary.orders
+              .filter((o: any) => o.paymentStatus === "PAID")
+              .reduce((sum: number, o: any) => sum + (o.paidAmount || 0), 0);
+            return (
+              <div className="flex items-center justify-between rounded-2xl border border-emerald-200 bg-emerald-50 px-6 py-4">
+                <span className="font-semibold text-emerald-800">{text.totalAlreadyPaid}</span>
+                <span className="text-lg font-bold text-emerald-900">{formatCurrency(totalPaid)}</span>
+              </div>
+            );
+          })()}
+
+          {summary?.orders?.length > 0 && session.deliveryFee != null && (
+            <div className="flex items-center justify-between rounded-2xl border border-brand-200 bg-brand-50 px-6 py-4">
+              <span className="flex items-center gap-2 font-semibold text-brand-800">
+                <Truck className="h-4 w-4" />
+                {text.deliveryFee}
+              </span>
+              <span className="text-lg font-bold text-brand-900">{formatCurrency(session.deliveryFee)}</span>
+            </div>
+          )}
+
           <Panel title={text.deliveryFee}>
             <div className="flex items-end gap-3">
               <input type="number" step="0.01" min="0" value={deliveryFee} onChange={(e) => setDeliveryFee(e.target.value)} className="input-base max-w-xs" />
@@ -592,6 +638,13 @@ export default function AdminSessionPage({ params }: { params: Promise<{ id: str
                   <span className="rounded-full bg-stone-100 px-2.5 py-0.5 text-xs font-medium text-stone-600">
                     {order.paymentStatus}
                   </span>
+                  <button
+                    onClick={() => setConfirmDeleteOrderId(order.id)}
+                    className="rounded-lg p-1.5 text-stone-400 hover:bg-red-50 hover:text-red-600 transition-colors"
+                    title={text.deleteOrder}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
                 </div>
 
                 {order.items.map((item: any) => (
@@ -660,15 +713,6 @@ export default function AdminSessionPage({ params }: { params: Promise<{ id: str
             <EmptyText text={text.noOrders} />
           )}
 
-          {summary?.orders?.length > 0 && session.deliveryFee != null && (
-            <div className="flex items-center justify-between rounded-2xl border border-brand-200 bg-brand-50 px-6 py-4">
-              <span className="flex items-center gap-2 font-semibold text-brand-800">
-                <Truck className="h-4 w-4" />
-                {text.deliveryFee}
-              </span>
-              <span className="text-lg font-bold text-brand-900">{formatCurrency(session.deliveryFee)}</span>
-            </div>
-          )}
         </div>
       )}
 
@@ -731,6 +775,36 @@ export default function AdminSessionPage({ params }: { params: Promise<{ id: str
               </button>
               <button
                 onClick={handleDeleteSession}
+                className="btn-danger flex-1 text-sm"
+              >
+                {t.common.delete}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {confirmDeleteOrderId && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 animate-fade-in">
+          <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl animate-scale-in">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-red-100 mx-auto">
+              <Trash2 className="h-6 w-6 text-red-600" />
+            </div>
+            <h3 className="mt-4 text-center text-lg font-semibold text-stone-900">
+              {text.deleteOrderTitle}
+            </h3>
+            <p className="mt-1 text-center text-sm text-stone-500">
+              {text.deleteOrderDesc}
+            </p>
+            <div className="mt-6 flex gap-3">
+              <button
+                onClick={() => setConfirmDeleteOrderId(null)}
+                className="btn-secondary flex-1 text-sm"
+              >
+                {t.common.cancel}
+              </button>
+              <button
+                onClick={handleDeleteOrder}
                 className="btn-danger flex-1 text-sm"
               >
                 {t.common.delete}

@@ -292,6 +292,12 @@ class ApiClient {
     return this.request<{ summary: SessionSummary }>(`/sessions/${sessionId}/summary`);
   }
 
+  deleteOrder(orderId: string) {
+    return this.request<{ success: boolean }>(`/orders/${orderId}`, {
+      method: "DELETE",
+    });
+  }
+
   // Settings
   getSettings() {
     return this.request<{ settings: AppSettings }>("/settings");

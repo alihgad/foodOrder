@@ -285,6 +285,12 @@ export const ar: Translations = {
     deleteSessionTitle: "حذف الجلسة؟",
     deleteSessionDesc: "سيتم حذف الجلسة وجميع طلباتها وتصويتاتها وإشعاراتها نهائيًا. لا يمكن التراجع عن ذلك.",
     sessionDeleted: "تم حذف الجلسة",
+    deleteOrder: "حذف الطلب",
+    deleteOrderTitle: "حذف الطلب؟",
+    deleteOrderDesc: "سيتم حذف طلب هذا المستخدم نهائيًا. لا يمكن التراجع عن ذلك.",
+    orderDeleted: "تم حذف الطلب",
+    totalAlreadyPaid: "إجمالي المدفوع",
+    cancelOrder: "إلغاء الطلب",
   },
   adminMenuGroupDetail: {
     failed: "فشل تحميل مجموعة القائمة",

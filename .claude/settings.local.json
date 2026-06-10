@@ -17,7 +17,9 @@
       "Bash(npx tsc:*)",
       "Bash(npx -p typescript tsc --noEmit)",
       "Bash(ls /run/user/1001/gvfs/sftp:host=192.168.1.249,user=ahassan/home/ahassan/projects/foodOrder/docker-compose*)",
-      "Bash(ls /run/user/1001/gvfs/sftp:host=192.168.1.249,user=ahassan/home/ahassan/projects/foodOrder/compose*)"
+      "Bash(ls /run/user/1001/gvfs/sftp:host=192.168.1.249,user=ahassan/home/ahassan/projects/foodOrder/compose*)",
+      "Bash(node_modules/.bin/tsc --noEmit)",
+      "Bash(server/node_modules/.bin/tsc --noEmit -p server/tsconfig.json)"
     ]
   },
   "enableAllProjectMcpServers": true,

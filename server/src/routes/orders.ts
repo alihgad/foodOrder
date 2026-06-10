@@ -332,4 +332,43 @@ router.put(
   }
 );
 
+// Admin or order owner deletes an order
+router.delete(
+  "/orders/:id",
+  authenticate,
+  async (req: AuthRequest, res: Response) => {
+    try {
+      const order = await prisma.order.findUnique({
+        where: { id: req.params.id as string },
+      });
+      if (!order) {
+        res.status(404).json({ error: "Order not found" });
+        return;
+      }
+
+      // Only admin or the order owner can delete
+      if (req.user!.role !== "ADMIN" && order.userId !== req.user!.id) {
+        res.status(403).json({ error: "Not authorized" });
+        return;
+      }
+
+      // Delete payment screenshot file if exists
+      if (order.paymentScreenshot) {
+        fs.unlink(
+          path.join(__dirname, "../..", order.paymentScreenshot.replace(/^\//, "")),
+          () => {}
+        );
+      }
+
+      await prisma.orderItem.deleteMany({ where: { orderId: order.id } });
+      await prisma.order.delete({ where: { id: order.id } });
+
+      res.json({ success: true });
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ error: "Failed to delete order" });
+    }
+  }
+);
+
 export default router;

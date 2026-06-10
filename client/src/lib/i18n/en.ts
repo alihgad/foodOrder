@@ -284,6 +284,12 @@ export const en = {
     deleteSessionTitle: "Delete Session?",
     deleteSessionDesc: "This will permanently delete the session and all its orders, polls, and notifications. This cannot be undone.",
     sessionDeleted: "Session deleted",
+    deleteOrder: "Delete Order",
+    deleteOrderTitle: "Delete Order?",
+    deleteOrderDesc: "This will permanently delete this user's order. This cannot be undone.",
+    orderDeleted: "Order deleted",
+    totalAlreadyPaid: "Total Already Paid",
+    cancelOrder: "Cancel Order",
   },
   adminMenuGroupDetail: {
     failed: "Failed to load menu group",
