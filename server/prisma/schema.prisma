@@ -61,15 +61,16 @@ model User {
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
-  sessions         FoodSession[]
-  votes            PollVote[]
-  orders           Order[]
-  notifications    Notification[]
-  tokens           Token[]
-  restaurantMenus  RestaurantMenu[]
-  menuGroups       MenuGroup[]
-  menuItemRequests MenuItemRequest[]
-  deviceTokens     DeviceToken[]
+  sessions           FoodSession[]
+  votes              PollVote[]
+  orders             Order[]
+  notifications      Notification[]
+  tokens             Token[]
+  restaurantMenus    RestaurantMenu[]
+  restaurantContacts RestaurantContact[]
+  menuGroups         MenuGroup[]
+  menuItemRequests   MenuItemRequest[]
+  deviceTokens       DeviceToken[]
 }
 
 model DeviceToken {
@@ -91,6 +92,21 @@ model RestaurantMenu {
   uploadedById String
   uploadedBy   User     @relation(fields: [uploadedById], references: [id], onDelete: Cascade)
   createdAt    DateTime @default(now())
+}
+
+model RestaurantContact {
+  id             String   @id @default(uuid())
+  restaurantName String
+  phone          String
+  address        String?
+  notes          String?
+  createdById    String
+  createdBy      User     @relation(fields: [createdById], references: [id], onDelete: Cascade)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([restaurantName])
+  @@index([createdById])
 }
 
 model Token {

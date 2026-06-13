@@ -150,3 +150,15 @@ export interface RestaurantMenu {
   uploadedBy?: Pick<User, "id" | "name" | "photo">;
   createdAt: string;
 }
+
+export interface RestaurantContact {
+  id: string;
+  restaurantName: string;
+  phone: string;
+  address: string | null;
+  notes: string | null;
+  createdById: string;
+  createdBy: Pick<User, "id" | "name" | "photo">;
+  createdAt: string;
+  updatedAt: string;
+}

@@ -8,6 +8,7 @@ import type {
   Order,
   Poll,
   RestaurantMenu,
+  RestaurantContact,
   SessionSummary,
   User,
 } from "./types";
@@ -339,6 +340,39 @@ class ApiClient {
 
   deleteRestaurantMenu(id: string) {
     return this.request<{ success: boolean }>(`/restaurant-menus/${id}`, {
+      method: "DELETE",
+    });
+  }
+
+  // Restaurant Contacts
+  getRestaurantContacts() {
+    return this.request<{ contacts: RestaurantContact[] }>("/restaurant-contacts");
+  }
+
+  createRestaurantContact(data: {
+    restaurantName: string;
+    phone: string;
+    address?: string;
+    notes?: string;
+  }) {
+    return this.request<{ contact: RestaurantContact }>("/restaurant-contacts", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  updateRestaurantContact(
+    id: string,
+    data: { restaurantName: string; phone: string; address?: string; notes?: string }
+  ) {
+    return this.request<{ contact: RestaurantContact }>(`/restaurant-contacts/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+  }
+
+  deleteRestaurantContact(id: string) {
+    return this.request<{ success: boolean }>(`/restaurant-contacts/${id}`, {
       method: "DELETE",
     });
   }
