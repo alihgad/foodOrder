@@ -9,3 +9,6 @@ client/.env.local
 uploads/*
 !uploads/.gitkeep
 .DS_Store
+pgdata
+server/pgdata
+
