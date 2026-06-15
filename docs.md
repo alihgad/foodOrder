@@ -254,6 +254,15 @@ AppSettings (singleton, id="default")
 | POST   | `/`       | Yes  | Upload menu image (multipart)  |
 | DELETE | `/:id`    | Yes  | Delete uploaded menu           |
 
+### Restaurant Contacts (`/api/restaurant-contacts`)
+
+| Method | Endpoint | Auth  | Description                 |
+| ------ | -------- | ----- | --------------------------- |
+| GET    | `/`      | Yes   | List restaurant contacts    |
+| POST   | `/`      | Yes   | Add a restaurant contact    |
+| PUT    | `/:id`   | Admin | Update a restaurant contact |
+| DELETE | `/:id`   | Admin | Delete a restaurant contact |
+
 ### Notifications (`/api/notifications`)
 
 | Method | Endpoint        | Auth | Description                |

@@ -17,6 +17,7 @@ import {
   Vote,
   Megaphone,
   Globe,
+  ContactRound,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/context/ToastContext";
@@ -123,6 +124,7 @@ export default function Navbar() {
     { href: "/sessions", label: t.nav.sessions, icon: UtensilsCrossed },
     { href: "/polls", label: t.nav.polls, icon: Vote },
     { href: "/menus", label: t.nav.menus, icon: BookOpen },
+    { href: "/restaurant-contacts", label: t.nav.contacts, icon: ContactRound },
     ...(isAdmin ? [{ href: "/admin", label: t.nav.admin, icon: Shield }] : []),
   ];
 
