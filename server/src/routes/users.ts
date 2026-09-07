@@ -33,6 +33,42 @@ router.get("/", authenticate, requireAdmin, async (_req: AuthRequest, res: Respo
   }
 });
 
+router.put("/:id/role", authenticate, requireAdmin, async (req: AuthRequest, res: Response) => {
+  try {
+    const id = req.params.id as string;
+    const { role } = req.body as { role?: unknown };
+
+    if (role !== "ADMIN" && role !== "USER") {
+      res.status(400).json({ error: "Role must be ADMIN or USER" });
+      return;
+    }
+
+    if (id === req.user!.id) {
+      res.status(400).json({ error: "Cannot change your own role" });
+      return;
+    }
+
+    const existingUser = await prisma.user.findUnique({
+      where: { id },
+      select: { id: true },
+    });
+    if (!existingUser) {
+      res.status(404).json({ error: "User not found" });
+      return;
+    }
+
+    const user = await prisma.user.update({
+      where: { id },
+      data: { role },
+      select: userSelect,
+    });
+    res.json({ user });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Failed to update user role" });
+  }
+});
+
 router.put("/:id/ban", authenticate, requireAdmin, async (req: AuthRequest, res: Response) => {
   try {
     const id = req.params.id as string;
