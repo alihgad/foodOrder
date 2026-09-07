@@ -91,8 +91,6 @@ export default function AdminPage() {
 
   const handleBan = async (userId: string) => {
     try {
-      console.log(userId);
-      
       await api.banUser(userId);
       toast(lang === "ar" ? "تم حظر المستخدم" : "User banned");
       setUsers((prev) => prev.map((u) => (u.id === userId ? { ...u, banned: true } : u)));
@@ -125,8 +123,9 @@ export default function AdminPage() {
     setOpenMenu(null);
   };
 
-  const handleRoleChange = async (targetUser: User) => {
-    const role = targetUser.role === "ADMIN" ? "USER" : "ADMIN";
+  const handleRoleChange = async (targetUser: User, role: User["role"]) => {
+    if (role === targetUser.role) return;
+
     setUpdatingRole(targetUser.id);
     try {
       const { user: updatedUser } = await api.updateUserRole(targetUser.id, role);
@@ -171,6 +170,8 @@ export default function AdminPage() {
     orders: lang === "ar" ? "طلبات" : "orders",
     banned: lang === "ar" ? "محظور" : "BANNED",
     admin: lang === "ar" ? "مدير" : "ADMIN",
+    userRole: lang === "ar" ? "مستخدم" : "User",
+    role: lang === "ar" ? "الدور" : "Role",
     makeAdmin: lang === "ar" ? "ترقية إلى مدير" : "Make Admin",
     makeUser: lang === "ar" ? "تغيير إلى مستخدم" : "Make User",
     updatingRole: lang === "ar" ? "جارٍ تحديث الدور..." : "Updating role...",
@@ -309,11 +310,29 @@ export default function AdminPage() {
                   </div>
                   <p className="text-xs text-stone-400 truncate">{u.email}</p>
                 </div>
-                {u.role === "ADMIN" && (
-                  <span className="rounded-full bg-brand-100 px-2 py-0.5 text-[10px] font-semibold text-brand-700">
-                    {text.admin}
-                  </span>
-                )}
+                <label className="relative">
+                  <span className="sr-only">{text.role}: {u.name}</span>
+                  <select
+                    value={u.role}
+                    onChange={(event) => handleRoleChange(u, event.target.value as User["role"])}
+                    disabled={u.id === user?.id || updatingRole === u.id}
+                    title={u.id === user?.id ? (lang === "ar" ? "لا يمكنك تغيير دورك" : "You cannot change your own role") : text.role}
+                    className={cn(
+                      "rounded-lg border px-2.5 py-1.5 text-xs font-semibold outline-none transition-colors focus:ring-2 focus:ring-brand-200 disabled:cursor-not-allowed disabled:opacity-60",
+                      u.role === "ADMIN"
+                        ? "border-brand-200 bg-brand-50 text-brand-700"
+                        : "border-stone-200 bg-stone-50 text-stone-600"
+                    )}
+                  >
+                    <option value="USER">{text.userRole}</option>
+                    <option value="ADMIN">{text.admin}</option>
+                  </select>
+                  {updatingRole === u.id && (
+                    <span className="absolute inset-0 flex items-center justify-center rounded-lg bg-white/80" aria-label={text.updatingRole}>
+                      <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-brand-500 border-t-transparent" />
+                    </span>
+                  )}
+                </label>
 
                 {/* Actions menu — not for self */}
                 {u.id !== user?.id && (
@@ -347,8 +366,7 @@ export default function AdminPage() {
                           </button>
                         ) : (
                           <button
-                            onClick={() => {console.log("clicked");
-                            ;handleBan(u.id)}}
+                            onClick={() => handleBan(u.id)}
                             className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-amber-700 hover:bg-amber-50 transition-colors"
                           >
                             <Ban className="h-4 w-4" />
