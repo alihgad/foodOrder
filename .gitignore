@@ -12,3 +12,6 @@ uploads/*
 pgdata
 server/pgdata
 
+./backups
+backups
+

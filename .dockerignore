@@ -5,3 +5,7 @@ dist
 *.log
 .git
 .claude
+server/pgdata*
+server/pgdata*/**
+server/uploads/*
+!server/uploads/.gitkeep

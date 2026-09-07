@@ -1,15 +1,15 @@
 # ---- Dependencies ----
 FROM node:20-alpine AS deps
 WORKDIR /app
-COPY package.json package-lock.json* ./
+COPY server/package.json server/package-lock.json* ./
 RUN npm ci
 
 # ---- Build ----
 FROM deps AS builder
-COPY prisma ./prisma
+COPY server/prisma ./prisma
 RUN npx prisma generate
-COPY tsconfig.json ./
-COPY src ./src
+COPY server/tsconfig.json ./
+COPY server/src ./src
 RUN npx tsc
 
 # ---- Production ----
@@ -27,11 +27,11 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
 COPY --from=builder /app/dist ./dist
 
-COPY package.json ./
-COPY prisma ./prisma
-COPY docker-entrypoint.sh ./
+COPY server/package.json ./
+COPY server/prisma ./prisma
+COPY server/docker-entrypoint.sh ./
 
-RUN mkdir -p uploads && chown -R appuser:appgroup uploads && \
+RUN mkdir -p uploads && chown -R appuser:appgroup uploads &&\
     chmod +x docker-entrypoint.sh
 
 USER appuser

@@ -18,12 +18,14 @@ services:
       start_period: 10s
 
   server:
-    build: ./server
+    build:
+      context: .
+      dockerfile: server/Dockerfile
     restart: unless-stopped
     env_file:
       - ./server/.env
     environment:
-      - SEED_DB=true
+      - SEED_DB=false
     depends_on:
       db:
         condition: service_healthy

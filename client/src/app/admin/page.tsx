@@ -179,6 +179,8 @@ export default function AdminPage() {
     userRole: lang === "ar" ? "مستخدم" : "User",
     role: lang === "ar" ? "الدور" : "Role",
     updatingRole: lang === "ar" ? "جارٍ تحديث الدور..." : "Updating role...",
+    makeUser: lang === "ar" ? "تحويل إلى مستخدم" : "Make User",
+    makeAdmin: lang === "ar" ? "ترقية إلى مدير" : "Make Admin",
     unbanUser: lang === "ar" ? "إلغاء الحظر" : "Unban User",
     banUser: lang === "ar" ? "حظر المستخدم" : "Ban User",
     deleteUser: lang === "ar" ? "حذف المستخدم" : "Delete User",
