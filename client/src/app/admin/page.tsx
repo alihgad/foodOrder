@@ -123,7 +123,13 @@ export default function AdminPage() {
     setOpenMenu(null);
   };
 
-  const handleRoleChange = async (targetUser: User, role: User["role"]) => {
+  const handleRoleChange = async (
+    targetUser: User,
+    nextRole?: User["role"]
+  ) => {
+    // Keep this handler compatible with both the role select and the legacy
+    // promote/demote action while deployments transition to the new UI.
+    const role = nextRole ?? (targetUser.role === "ADMIN" ? "USER" : "ADMIN");
     if (role === targetUser.role) return;
 
     setUpdatingRole(targetUser.id);
@@ -172,8 +178,6 @@ export default function AdminPage() {
     admin: lang === "ar" ? "مدير" : "ADMIN",
     userRole: lang === "ar" ? "مستخدم" : "User",
     role: lang === "ar" ? "الدور" : "Role",
-    makeAdmin: lang === "ar" ? "ترقية إلى مدير" : "Make Admin",
-    makeUser: lang === "ar" ? "تغيير إلى مستخدم" : "Make User",
     updatingRole: lang === "ar" ? "جارٍ تحديث الدور..." : "Updating role...",
     unbanUser: lang === "ar" ? "إلغاء الحظر" : "Unban User",
     banUser: lang === "ar" ? "حظر المستخدم" : "Ban User",
