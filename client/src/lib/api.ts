@@ -133,6 +133,13 @@ class ApiClient {
     return this.request<{ user: User }>(`/users/${id}/unban`, { method: "PUT" });
   }
 
+  updateUserRole(id: string, role: User["role"]) {
+    return this.request<{ user: User }>(`/users/${id}/role`, {
+      method: "PUT",
+      body: JSON.stringify({ role }),
+    });
+  }
+
   deleteUser(id: string) {
     return this.request<{ success: boolean }>(`/users/${id}`, { method: "DELETE" });
   }

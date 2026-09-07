@@ -24,19 +24,21 @@ import { useLanguage } from "@/context/LanguageContext";
 import { useToast } from "@/context/ToastContext";
 import { api, getImageUrl } from "@/lib/api";
 import { formatDate, getInitials, cn } from "@/lib/utils";
+import type { User } from "@/lib/types";
 
 export default function AdminPage() {
   const { user, loading: authLoading, isAdmin } = useAuth();
   const { lang, t } = useLanguage();
   const { toast } = useToast();
   const router = useRouter();
-  const [users, setUsers] = useState<any[]>([]);
+  const [users, setUsers] = useState<User[]>([]);
   const [sessions, setSessions] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [settings, setSettings] = useState<any>(null);
   const [uploadingQr, setUploadingQr] = useState(false);
+  const [updatingRole, setUpdatingRole] = useState<string | null>(null);
 
   const fetchData = useCallback(() => {
     Promise.all([api.getUsers(), api.getSessions(), api.getSettings()])
@@ -87,8 +89,6 @@ export default function AdminPage() {
 
   const handleBan = async (userId: string) => {
     try {
-      console.log(userId);
-      
       await api.banUser(userId);
       toast(lang === "ar" ? "تم حظر المستخدم" : "User banned");
       setUsers((prev) => prev.map((u) => (u.id === userId ? { ...u, banned: true } : u)));
@@ -121,6 +121,26 @@ export default function AdminPage() {
     setOpenMenu(null);
   };
 
+  const handleRoleChange = async (targetUser: User, role: User["role"]) => {
+    if (role === targetUser.role) return;
+
+    setUpdatingRole(targetUser.id);
+    try {
+      const { user: updatedUser } = await api.updateUserRole(targetUser.id, role);
+      setUsers((prev) => prev.map((item) => (item.id === targetUser.id ? updatedUser : item)));
+      toast(
+        lang === "ar"
+          ? role === "ADMIN" ? "تمت ترقية المستخدم إلى مدير" : "تم تغيير الدور إلى مستخدم"
+          : role === "ADMIN" ? "User promoted to admin" : "Role changed to user"
+      );
+    } catch (err: any) {
+      toast(err.message, "error");
+    } finally {
+      setUpdatingRole(null);
+      setOpenMenu(null);
+    }
+  };
+
   if (authLoading || loading) {
     return (
       <div className="flex h-96 items-center justify-center">
@@ -148,6 +168,9 @@ export default function AdminPage() {
     orders: lang === "ar" ? "طلبات" : "orders",
     banned: lang === "ar" ? "محظور" : "BANNED",
     admin: lang === "ar" ? "مدير" : "ADMIN",
+    userRole: lang === "ar" ? "مستخدم" : "User",
+    role: lang === "ar" ? "الدور" : "Role",
+    updatingRole: lang === "ar" ? "جارٍ تحديث الدور..." : "Updating role...",
     unbanUser: lang === "ar" ? "إلغاء الحظر" : "Unban User",
     banUser: lang === "ar" ? "حظر المستخدم" : "Ban User",
     deleteUser: lang === "ar" ? "حذف المستخدم" : "Delete User",
@@ -283,11 +306,29 @@ export default function AdminPage() {
                   </div>
                   <p className="text-xs text-stone-400 truncate">{u.email}</p>
                 </div>
-                {u.role === "ADMIN" && (
-                  <span className="rounded-full bg-brand-100 px-2 py-0.5 text-[10px] font-semibold text-brand-700">
-                    {text.admin}
-                  </span>
-                )}
+                <label className="relative">
+                  <span className="sr-only">{text.role}: {u.name}</span>
+                  <select
+                    value={u.role}
+                    onChange={(event) => handleRoleChange(u, event.target.value as User["role"])}
+                    disabled={u.id === user?.id || updatingRole === u.id}
+                    title={u.id === user?.id ? (lang === "ar" ? "لا يمكنك تغيير دورك" : "You cannot change your own role") : text.role}
+                    className={cn(
+                      "rounded-lg border px-2.5 py-1.5 text-xs font-semibold outline-none transition-colors focus:ring-2 focus:ring-brand-200 disabled:cursor-not-allowed disabled:opacity-60",
+                      u.role === "ADMIN"
+                        ? "border-brand-200 bg-brand-50 text-brand-700"
+                        : "border-stone-200 bg-stone-50 text-stone-600"
+                    )}
+                  >
+                    <option value="USER">{text.userRole}</option>
+                    <option value="ADMIN">{text.admin}</option>
+                  </select>
+                  {updatingRole === u.id && (
+                    <span className="absolute inset-0 flex items-center justify-center rounded-lg bg-white/80" aria-label={text.updatingRole}>
+                      <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-brand-500 border-t-transparent" />
+                    </span>
+                  )}
+                </label>
 
                 {/* Actions menu — not for self */}
                 {u.id !== user?.id && (
@@ -311,8 +352,7 @@ export default function AdminPage() {
                           </button>
                         ) : (
                           <button
-                            onClick={() => {console.log("clicked");
-                            ;handleBan(u.id)}}
+                            onClick={() => handleBan(u.id)}
                             className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-amber-700 hover:bg-amber-50 transition-colors"
                           >
                             <Ban className="h-4 w-4" />
