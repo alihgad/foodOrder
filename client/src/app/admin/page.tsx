@@ -14,6 +14,8 @@ import {
   Clock,
   Ban,
   ShieldCheck,
+  UserCog,
+  UserRound,
   Trash2,
   MoreVertical,
   CreditCard,
@@ -170,6 +172,8 @@ export default function AdminPage() {
     admin: lang === "ar" ? "مدير" : "ADMIN",
     userRole: lang === "ar" ? "مستخدم" : "User",
     role: lang === "ar" ? "الدور" : "Role",
+    makeAdmin: lang === "ar" ? "ترقية إلى مدير" : "Make Admin",
+    makeUser: lang === "ar" ? "تغيير إلى مستخدم" : "Make User",
     updatingRole: lang === "ar" ? "جارٍ تحديث الدور..." : "Updating role...",
     unbanUser: lang === "ar" ? "إلغاء الحظر" : "Unban User",
     banUser: lang === "ar" ? "حظر المستخدم" : "Ban User",
@@ -342,6 +346,16 @@ export default function AdminPage() {
 
                     {openMenu === u.id && (
                       <div onMouseDown={(e) => e.stopPropagation()} className="absolute right-0 top-full mt-1 w-44 rounded-xl border border-stone-200 bg-white shadow-xl z-10 animate-scale-in p-1">
+                        <button
+                          onClick={() => handleRoleChange(u)}
+                          disabled={updatingRole === u.id}
+                          className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-blue-700 hover:bg-blue-50 transition-colors disabled:cursor-wait disabled:opacity-50"
+                        >
+                          {u.role === "ADMIN" ? <UserRound className="h-4 w-4" /> : <UserCog className="h-4 w-4" />}
+                          {updatingRole === u.id
+                            ? text.updatingRole
+                            : u.role === "ADMIN" ? text.makeUser : text.makeAdmin}
+                        </button>
                         {u.banned ? (
                           <button
                             onClick={() => handleUnban(u.id)}
