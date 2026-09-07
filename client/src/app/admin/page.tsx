@@ -14,6 +14,8 @@ import {
   Clock,
   Ban,
   ShieldCheck,
+  UserCog,
+  UserRound,
   Trash2,
   MoreVertical,
   CreditCard,
@@ -24,19 +26,21 @@ import { useLanguage } from "@/context/LanguageContext";
 import { useToast } from "@/context/ToastContext";
 import { api, getImageUrl } from "@/lib/api";
 import { formatDate, getInitials, cn } from "@/lib/utils";
+import type { User } from "@/lib/types";
 
 export default function AdminPage() {
   const { user, loading: authLoading, isAdmin } = useAuth();
   const { lang, t } = useLanguage();
   const { toast } = useToast();
   const router = useRouter();
-  const [users, setUsers] = useState<any[]>([]);
+  const [users, setUsers] = useState<User[]>([]);
   const [sessions, setSessions] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [settings, setSettings] = useState<any>(null);
   const [uploadingQr, setUploadingQr] = useState(false);
+  const [updatingRole, setUpdatingRole] = useState<string | null>(null);
 
   const fetchData = useCallback(() => {
     Promise.all([api.getUsers(), api.getSessions(), api.getSettings()])
@@ -121,6 +125,25 @@ export default function AdminPage() {
     setOpenMenu(null);
   };
 
+  const handleRoleChange = async (targetUser: User) => {
+    const role = targetUser.role === "ADMIN" ? "USER" : "ADMIN";
+    setUpdatingRole(targetUser.id);
+    try {
+      const { user: updatedUser } = await api.updateUserRole(targetUser.id, role);
+      setUsers((prev) => prev.map((item) => (item.id === targetUser.id ? updatedUser : item)));
+      toast(
+        lang === "ar"
+          ? role === "ADMIN" ? "تمت ترقية المستخدم إلى مدير" : "تم تغيير الدور إلى مستخدم"
+          : role === "ADMIN" ? "User promoted to admin" : "Role changed to user"
+      );
+    } catch (err: any) {
+      toast(err.message, "error");
+    } finally {
+      setUpdatingRole(null);
+      setOpenMenu(null);
+    }
+  };
+
   if (authLoading || loading) {
     return (
       <div className="flex h-96 items-center justify-center">
@@ -148,6 +171,9 @@ export default function AdminPage() {
     orders: lang === "ar" ? "طلبات" : "orders",
     banned: lang === "ar" ? "محظور" : "BANNED",
     admin: lang === "ar" ? "مدير" : "ADMIN",
+    makeAdmin: lang === "ar" ? "ترقية إلى مدير" : "Make Admin",
+    makeUser: lang === "ar" ? "تغيير إلى مستخدم" : "Make User",
+    updatingRole: lang === "ar" ? "جارٍ تحديث الدور..." : "Updating role...",
     unbanUser: lang === "ar" ? "إلغاء الحظر" : "Unban User",
     banUser: lang === "ar" ? "حظر المستخدم" : "Ban User",
     deleteUser: lang === "ar" ? "حذف المستخدم" : "Delete User",
@@ -301,6 +327,16 @@ export default function AdminPage() {
 
                     {openMenu === u.id && (
                       <div onMouseDown={(e) => e.stopPropagation()} className="absolute right-0 top-full mt-1 w-44 rounded-xl border border-stone-200 bg-white shadow-xl z-10 animate-scale-in p-1">
+                        <button
+                          onClick={() => handleRoleChange(u)}
+                          disabled={updatingRole === u.id}
+                          className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-blue-700 hover:bg-blue-50 transition-colors disabled:cursor-wait disabled:opacity-50"
+                        >
+                          {u.role === "ADMIN" ? <UserRound className="h-4 w-4" /> : <UserCog className="h-4 w-4" />}
+                          {updatingRole === u.id
+                            ? text.updatingRole
+                            : u.role === "ADMIN" ? text.makeUser : text.makeAdmin}
+                        </button>
                         {u.banned ? (
                           <button
                             onClick={() => handleUnban(u.id)}
