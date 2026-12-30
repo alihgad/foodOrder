@@ -379,8 +379,8 @@ FoodOrder's original project code is available, at your choice, under either:
 - [PolyForm Noncommercial 1.0.0](licenses/PolyForm-Noncommercial-1.0.0.md): personal, educational and other permitted noncommercial uses, including modification and redistribution under its terms.
 - [PolyForm Internal Use 1.0.0](licenses/PolyForm-Internal-Use-1.0.0.md): use and modification for internal business operations, without redistribution under that license.
 
-Companies may install and operate FoodOrder for their own internal needs. Reselling FoodOrder to customers, providing it as a hosted commercial service to third parties, or other uses not permitted by either license require separate permission from the copyright holder.
+Companies may install and operate FoodOrder for their own internal needs.
 
 This is a **source-available** project, not an OSI-approved open-source license. Third-party dependencies and assets retain their respective licenses. See [LICENSE](LICENSE) for the licensing notice and governing terms. Previous valid license grants are unaffected.
 
-For commercial licensing inquiries, contact [Ali Hassan on GitHub](https://github.com/alihgad).
+For commercial licensing inquiries, contact [Ali Hassan on GitHub](https://github.com/alihgad) or [Email](mailto:alihgad2@gmail.com).
