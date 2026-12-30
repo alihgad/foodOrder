@@ -383,4 +383,4 @@ Companies may install and operate FoodOrder for their own internal needs.
 
 This is a **source-available** project, not an OSI-approved open-source license. Third-party dependencies and assets retain their respective licenses. See [LICENSE](LICENSE) for the licensing notice and governing terms. Previous valid license grants are unaffected.
 
-For commercial licensing inquiries, contact [Ali Hassan on GitHub](https://github.com/alihgad) or [Email](mailto:alihgad2@gmail.com).
+For commercial licensing inquiries, contact [Ali Hassan on GitHub](https://github.com/alihgad) or [Email](https://mail.google.com/mail/u/0/#inbox?compose=GTvVlcRwQnZxlLRDscVZmmzBCfQCBbSXLcnTTwDHCvGDVMQRrbZhXWSBFBHCJJDdDGtSHVkqRhzTn).
